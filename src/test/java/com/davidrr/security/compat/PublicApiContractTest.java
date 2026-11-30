@@ -32,6 +32,13 @@ public class PublicApiContractTest {
             "AccountAccessAuthenticationToken", "AccountAccessAuthenticationProvider", "AuthoritativeAuthenticationServiceException",
             "AuthoritativeErrorCodes", "AccountAuthenticationFailureHandler", "AuthoritativeBearerFilter", "AuthoritativeBearerComposition")
             .map(n -> "com.davidrr.security.spring.account." + n).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    private static final Set<String> APPROVED_TRANSACTION_TYPES = Stream.of(
+            "AuthOperationBudget", "AuthTransaction", "AuthUnitOfWork", "AccountIssueLease", "AccountIssueStatePort",
+            "CredentialIssueProof", "CredentialIssueBinding", "AccountInvalidationCause", "AccountRevisionWriter",
+            "SessionId", "RefreshDigest", "RefreshOwner", "RefreshTokenState", "SessionCloseReason", "RefreshTokenView",
+            "NewRefreshSession", "RotationCommand", "ConsumeResult", "AtomicRefreshSessionStore", "AuthTransitionFailure",
+            "AuthTransitionException", "AuthStateRejectedException")
+            .map(n -> "com.davidrr.security.auth.transaction." + n).collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final String TYPE_NAME = IDENTIFIER + "(?:\\." + IDENTIFIER + ")*";
     private static final java.util.regex.Pattern TYPE_HEADER = java.util.regex.Pattern.compile(
             "^(?:(?:public|protected|abstract|final|static|strictfp)\\s+)*"
@@ -122,7 +129,9 @@ public class PublicApiContractTest {
             if (input == null) throw new AssertionError("Missing reviewed bearer additions inventory");
             bearerAdditions = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
-        compareBearerAdditive(reference, additions, bearerAdditions, snapshot(candidate, externalClasspath()), "candidate");
+        String transactionAdditions = transactionInventory();
+        compareTransactionAdditive(reference, additions, bearerAdditions, transactionAdditions,
+                snapshot(candidate, externalClasspath()), "candidate");
     }
 
     /** snapshot prints only a hash-pinned baseline; verify never rewrites expectations. */
@@ -132,20 +141,22 @@ public class PublicApiContractTest {
             verifyHash(Path.of(args[1]));
             System.out.print(snapshot(Path.of(args[1]), args[2]));
             verifyHash(Path.of(args[1]));
-        } else if ((args.length == 5 || args.length == 6 || args.length == 7) && args[0].equals("verify")) {
+        } else if ((args.length == 5 || args.length == 6 || args.length == 7 || args.length == 8) && args[0].equals("verify")) {
             Path baseline = Path.of(args[1]);
             verifyHash(baseline);
             String expected = Files.readString(Path.of(args[4]), StandardCharsets.UTF_8);
             compare(expected, snapshot(baseline, args[3]), "original baseline");
             String candidate = snapshot(Path.of(args[2]), args[3]);
-            if (args.length == 7) compareBearerAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+            if (args.length == 8) compareTransactionAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8), candidate, "candidate");
+            else if (args.length == 7) compareBearerAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), candidate, "candidate");
             else if (args.length == 6) compareAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8), candidate, "candidate");
             else compare(expected, candidate, "candidate");
             verifyHash(baseline);
             System.out.println("API/ABI PASS: original hash verified; legacy surface preserved; additions explicitly checked");
         } else {
-            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions]");
+            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction]]]");
         }
     }
 
@@ -373,6 +384,59 @@ public class PublicApiContractTest {
         if (!remainder.containsAll(d)) throw new AssertionError("Missing bearer additions");
         remainder.removeAll(d);
         compareAdditive(baseline, additions, String.join("\n",remainder)+"\n", label);
+    }
+
+    private static String transactionInventory() throws Exception {
+        try (var input = PublicApiContractTest.class.getResourceAsStream("/compat/sec001-04a-approved-api-additions.txt")) {
+            if (input == null) throw new AssertionError("Missing reviewed transaction additions inventory");
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void compareTransactionAdditive(String baseline, String additions, String bearerAdditions,
+                                                   String transactionAdditions, String candidate, String label) {
+        String header = "# SEC-001-04A reviewed public/protected API additions; JDK 17\n# Baseline SHA-256 " + HASH + "\n";
+        if (transactionAdditions == null || !transactionAdditions.replace("\r\n", "\n").startsWith(header))
+            throw new AssertionError("Unreviewed transaction header");
+        SortedSet<String> e = declarations(transactionAdditions);
+        Set<String> previous = new TreeSet<>(declarations(baseline)); previous.addAll(declarations(additions));
+        previous.addAll(declarations(bearerAdditions));
+        if (e.isEmpty() || !Collections.disjoint(e, previous)) throw new AssertionError("Empty or overlapping transaction additions");
+        Set<String> owners = e.stream().map(line -> line.substring(0,line.indexOf(" | "))).collect(java.util.stream.Collectors.toSet());
+        if (!owners.equals(APPROVED_TRANSACTION_TYPES)) throw new AssertionError("Transaction owners differ from approved 22 types");
+        for (String owner : owners) if (previous.stream().anyMatch(line -> line.startsWith(owner + " | ")))
+            throw new AssertionError("Transaction addition to previous owner");
+        SortedSet<String> remainder = new TreeSet<>(declarations(candidate));
+        if (!remainder.containsAll(e)) throw new AssertionError("Missing transaction additions");
+        remainder.removeAll(e);
+        compareBearerAdditive(baseline, additions, bearerAdditions, String.join("\n",remainder)+"\n", label);
+    }
+
+    @Test
+    void transactionInventoryIsExactDisjointAndCannotHidePreviousChanges() throws Exception {
+        String b = Files.readString(Path.of("src/test/resources/compat/security-core-0.4.0-public-api.txt"));
+        String a = Files.readString(Path.of("src/test/resources/compat/sec001-03-approved-api-additions.txt"));
+        String d = Files.readString(Path.of("src/test/resources/compat/sec001-03b-approved-api-additions.txt"));
+        String e = transactionInventory();
+        String candidate = String.join("\n",declarations(b))+"\n"+String.join("\n",declarations(a))+"\n"
+                +String.join("\n",declarations(d))+"\n"+String.join("\n",declarations(e))+"\n";
+        assertDoesNotThrow(() -> compareTransactionAdditive(b,a,d,e,candidate,"fixture"));
+        String header = e.substring(0,e.indexOf('\n',e.indexOf('\n')+1)+1);
+        for (String bad : List.of("",header,e.replace("04A","04B"),e.replace(HASH,"bad"),
+                e+declarations(e).first()+"\n",e+declarations(b).first()+"\n",e+declarations(a).first()+"\n",
+                e+declarations(d).first()+"\n",e+"fixture.Unknown | CLASS modifiers=1\n"))
+            assertThrows(AssertionError.class,()->compareTransactionAdditive(b,a,d,bad,candidate,"fixture"));
+        assertThrows(AssertionError.class,()->compareTransactionAdditive(b,a,d,null,candidate,"fixture"));
+        assertThrows(AssertionError.class,()->compareBearerAdditive(b,a,d,candidate,"strict old CLI"));
+        // Removing/changing ANY declaration (including protected, generic, hierarchy, constant,
+        // record components and enum order) is rejected, for all four inventories independently.
+        for (String inventory : List.of(b,a,d,e)) for (String line : declarations(inventory)) {
+            String missing = candidate.replace(line+"\n","");
+            assertThrows(AssertionError.class,()->compareTransactionAdditive(b,a,d,e,missing,"missing"));
+            String changed = candidate.replace(line+"\n",line+" changed\n");
+            assertThrows(AssertionError.class,()->compareTransactionAdditive(b,a,d,e,changed,"changed"));
+        }
+        assertThrows(AssertionError.class,()->compareTransactionAdditive(b,a,d,e,candidate+"fixture.Extra | CLASS modifiers=1\n","extra"));
     }
 
     @Test

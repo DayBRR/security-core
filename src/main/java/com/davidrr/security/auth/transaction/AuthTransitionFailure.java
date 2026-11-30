@@ -1,0 +1,6 @@
+package com.davidrr.security.auth.transaction;
+
+public enum AuthTransitionFailure {
+    INVALID_CAPABILITY, INCOMPATIBLE_TRANSACTION, BUDGET_EXHAUSTED,
+    DEPENDENCY_UNAVAILABLE, INTEGRITY_FAILURE, ROLLBACK_CONFIRMED, COMMIT_UNKNOWN
+}
