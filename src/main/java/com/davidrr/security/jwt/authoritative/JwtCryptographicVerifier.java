@@ -49,6 +49,13 @@ public final class JwtCryptographicVerifier {
                 kid = Optional.of(value);
             }
             Key key = verificationKey(kid);
+            // JJWT coerces temporal values to Date during parse (JwtMap.toDate throws an
+            // IllegalStateException for arrays/objects/booleans). Reject those wire types with
+            // our existing NumericDate validator, without catching adapter or internal failures.
+            // Keep key lookup precedence; full claims/time validation still follows MAC checking.
+            date(payload.get("iat"));
+            date(payload.get("exp"));
+            if (payload.containsKey("nbf")) date(payload.get("nbf"));
             long skewSeconds = policy.clockSkew().getSeconds() + (policy.clockSkew().getNano() == 0 ? 0 : 1);
             JwtParser parser = Jwts.parserBuilder().setSigningKey(key)
                     .setClock(() -> Date.from(clock.instant())).setAllowedClockSkewSeconds(skewSeconds)

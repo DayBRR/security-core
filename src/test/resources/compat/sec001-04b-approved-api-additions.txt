@@ -1,0 +1,93 @@
+# SEC-001-04B reviewed public/protected API additions; JDK 17
+# Baseline SHA-256 8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22
+# Proposed inventory: declarations individually checked against approved C/H; independent review pending.
+com.davidrr.security.jwt.issuance.AccessSigningKeySource | CLASS modifiers=1537
+com.davidrr.security.jwt.issuance.AccessSigningKeySource | JAVAP public abstract com.davidrr.security.jwt.issuance.SigningMaterial current(com.davidrr.security.auth.transaction.AuthOperationBudget); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/jwt/issuance/SigningMaterial;
+com.davidrr.security.jwt.issuance.AccessSigningKeySource | JAVAP public interface com.davidrr.security.jwt.issuance.AccessSigningKeySource
+com.davidrr.security.jwt.issuance.AccessSigningKeySource | METHOD current (Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/jwt/issuance/SigningMaterial; modifiers=1025
+com.davidrr.security.jwt.issuance.AccessTokenIssueException | CLASS modifiers=17
+com.davidrr.security.jwt.issuance.AccessTokenIssueException | CTOR (Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;)V modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssueException | JAVAP public com.davidrr.security.jwt.issuance.AccessTokenIssueException(com.davidrr.security.jwt.issuance.AccessTokenIssueFailure); | descriptor: (Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;)V
+com.davidrr.security.jwt.issuance.AccessTokenIssueException | JAVAP public com.davidrr.security.jwt.issuance.AccessTokenIssueFailure failure(); | descriptor: ()Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueException | JAVAP public final class com.davidrr.security.jwt.issuance.AccessTokenIssueException extends java.lang.RuntimeException
+com.davidrr.security.jwt.issuance.AccessTokenIssueException | METHOD failure ()Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | CLASS modifiers=16401
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | ENUM_ORDER [KEY_UNAVAILABLE, INVALID_SIGNING_MATERIAL, SIGNING_FAILED, PROFILE_VIOLATION, INVALID_TIME, TOKEN_EXPIRED]
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | FIELD INVALID_SIGNING_MATERIAL Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=16409
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | FIELD INVALID_TIME Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=16409
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | FIELD KEY_UNAVAILABLE Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=16409
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | FIELD PROFILE_VIOLATION Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=16409
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | FIELD SIGNING_FAILED Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=16409
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | FIELD TOKEN_EXPIRED Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=16409
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public final class com.davidrr.security.jwt.issuance.AccessTokenIssueFailure extends java.lang.Enum<com.davidrr.security.jwt.issuance.AccessTokenIssueFailure>
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static com.davidrr.security.jwt.issuance.AccessTokenIssueFailure valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static com.davidrr.security.jwt.issuance.AccessTokenIssueFailure[] values(); | descriptor: ()[Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static final com.davidrr.security.jwt.issuance.AccessTokenIssueFailure INVALID_SIGNING_MATERIAL; | descriptor: Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static final com.davidrr.security.jwt.issuance.AccessTokenIssueFailure INVALID_TIME; | descriptor: Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static final com.davidrr.security.jwt.issuance.AccessTokenIssueFailure KEY_UNAVAILABLE; | descriptor: Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static final com.davidrr.security.jwt.issuance.AccessTokenIssueFailure PROFILE_VIOLATION; | descriptor: Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static final com.davidrr.security.jwt.issuance.AccessTokenIssueFailure SIGNING_FAILED; | descriptor: Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | JAVAP public static final com.davidrr.security.jwt.issuance.AccessTokenIssueFailure TOKEN_EXPIRED; | descriptor: Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure;
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=9
+com.davidrr.security.jwt.issuance.AccessTokenIssueFailure | METHOD values ()[Lcom/davidrr/security/jwt/issuance/AccessTokenIssueFailure; modifiers=9
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | CLASS modifiers=17
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | CTOR (Lcom/davidrr/security/jwt/authoritative/JwtVerificationPolicy;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/time/Duration;)V modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public com.davidrr.security.jwt.authoritative.JwtVerificationPolicy verification(); | descriptor: ()Lcom/davidrr/security/jwt/authoritative/JwtVerificationPolicy;
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy(com.davidrr.security.jwt.authoritative.JwtVerificationPolicy, java.lang.String, java.util.Set<java.lang.String>, java.util.Set<java.lang.String>, java.time.Duration); | descriptor: (Lcom/davidrr/security/jwt/authoritative/JwtVerificationPolicy;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/time/Duration;)V
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public final class com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy extends java.lang.Record
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public java.lang.String audience(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public java.time.Duration accessTtl(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public java.util.Set<java.lang.String> acceptedNamespaces(); | descriptor: ()Ljava/util/Set;
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | JAVAP public java.util.Set<java.lang.String> acceptedRevisionSchemes(); | descriptor: ()Ljava/util/Set;
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD acceptedNamespaces ()Ljava/util/Set; modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD acceptedRevisionSchemes ()Ljava/util/Set; modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD accessTtl ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD audience ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD hashCode ()I modifiers=17
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | METHOD verification ()Lcom/davidrr/security/jwt/authoritative/JwtVerificationPolicy; modifiers=1
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | RECORD 0 verification com.davidrr.security.jwt.authoritative.JwtVerificationPolicy
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | RECORD 1 audience java.lang.String
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | RECORD 2 acceptedNamespaces java.util.Set<java.lang.String>
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | RECORD 3 acceptedRevisionSchemes java.util.Set<java.lang.String>
+com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy | RECORD 4 accessTtl java.time.Duration
+com.davidrr.security.jwt.issuance.AccessTokenIssuer | CLASS modifiers=1537
+com.davidrr.security.jwt.issuance.AccessTokenIssuer | JAVAP public abstract com.davidrr.security.jwt.issuance.PreparedAccessToken prepareLogin(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.CredentialIssueProof); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/CredentialIssueProof;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken;
+com.davidrr.security.jwt.issuance.AccessTokenIssuer | JAVAP public abstract com.davidrr.security.jwt.issuance.PreparedAccessToken prepareRefresh(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.RefreshDigest); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken;
+com.davidrr.security.jwt.issuance.AccessTokenIssuer | JAVAP public interface com.davidrr.security.jwt.issuance.AccessTokenIssuer
+com.davidrr.security.jwt.issuance.AccessTokenIssuer | METHOD prepareLogin (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/CredentialIssueProof;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken; modifiers=1025
+com.davidrr.security.jwt.issuance.AccessTokenIssuer | METHOD prepareRefresh (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken; modifiers=1025
+com.davidrr.security.jwt.issuance.PreparedAccessToken | CLASS modifiers=17
+com.davidrr.security.jwt.issuance.PreparedAccessToken | JAVAP public final class com.davidrr.security.jwt.issuance.PreparedAccessToken
+com.davidrr.security.jwt.issuance.PreparedAccessToken | JAVAP public java.lang.String compactToken(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.PreparedAccessToken | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.PreparedAccessToken | JAVAP public java.time.Instant expiresAt(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.jwt.issuance.PreparedAccessToken | JAVAP public java.time.Instant issuedAt(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.jwt.issuance.PreparedAccessToken | METHOD compactToken ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.PreparedAccessToken | METHOD expiresAt ()Ljava/time/Instant; modifiers=1
+com.davidrr.security.jwt.issuance.PreparedAccessToken | METHOD issuedAt ()Ljava/time/Instant; modifiers=1
+com.davidrr.security.jwt.issuance.PreparedAccessToken | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.SigningMaterial | CLASS modifiers=17
+com.davidrr.security.jwt.issuance.SigningMaterial | CTOR (Ljava/lang/String;Ljava/util/Optional;Ljavax/crypto/SecretKey;)V modifiers=1
+com.davidrr.security.jwt.issuance.SigningMaterial | JAVAP public com.davidrr.security.jwt.issuance.SigningMaterial(java.lang.String, java.util.Optional<java.lang.String>, javax.crypto.SecretKey); | descriptor: (Ljava/lang/String;Ljava/util/Optional;Ljavax/crypto/SecretKey;)V
+com.davidrr.security.jwt.issuance.SigningMaterial | JAVAP public final class com.davidrr.security.jwt.issuance.SigningMaterial
+com.davidrr.security.jwt.issuance.SigningMaterial | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.SigningMaterial | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.SigningMaterial | JAVAP public java.util.Optional<java.lang.String> keyId(); | descriptor: ()Ljava/util/Optional;
+com.davidrr.security.jwt.issuance.SigningMaterial | JAVAP public javax.crypto.SecretKey key(); | descriptor: ()Ljavax/crypto/SecretKey;
+com.davidrr.security.jwt.issuance.SigningMaterial | METHOD key ()Ljavax/crypto/SecretKey; modifiers=1
+com.davidrr.security.jwt.issuance.SigningMaterial | METHOD keyId ()Ljava/util/Optional; modifiers=1
+com.davidrr.security.jwt.issuance.SigningMaterial | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.SigningMaterial | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | CLASS modifiers=17
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | CTOR (Lcom/davidrr/security/jwt/issuance/AccessTokenIssuePolicy;Lcom/davidrr/security/auth/transaction/AccountIssueStatePort;Lcom/davidrr/security/auth/transaction/CredentialIssueBinding;Lcom/davidrr/security/auth/transaction/AtomicRefreshSessionStore;Lcom/davidrr/security/jwt/issuance/AccessSigningKeySource;Ljava/time/Clock;Ljava/security/SecureRandom;)V modifiers=1
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | JAVAP public com.davidrr.security.jwt.issuance.PreparedAccessToken prepareLogin(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.CredentialIssueProof); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/CredentialIssueProof;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken;
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | JAVAP public com.davidrr.security.jwt.issuance.PreparedAccessToken prepareRefresh(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.RefreshDigest); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken;
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | JAVAP public com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer(com.davidrr.security.jwt.issuance.AccessTokenIssuePolicy, com.davidrr.security.auth.transaction.AccountIssueStatePort, com.davidrr.security.auth.transaction.CredentialIssueBinding, com.davidrr.security.auth.transaction.AtomicRefreshSessionStore, com.davidrr.security.jwt.issuance.AccessSigningKeySource, java.time.Clock, java.security.SecureRandom); | descriptor: (Lcom/davidrr/security/jwt/issuance/AccessTokenIssuePolicy;Lcom/davidrr/security/auth/transaction/AccountIssueStatePort;Lcom/davidrr/security/auth/transaction/CredentialIssueBinding;Lcom/davidrr/security/auth/transaction/AtomicRefreshSessionStore;Lcom/davidrr/security/jwt/issuance/AccessSigningKeySource;Ljava/time/Clock;Ljava/security/SecureRandom;)V
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | JAVAP public final class com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer implements com.davidrr.security.jwt.issuance.AccessTokenIssuer
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | METHOD prepareLogin (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/CredentialIssueProof;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken; modifiers=1
+com.davidrr.security.jwt.issuance.StrictAccessTokenIssuer | METHOD prepareRefresh (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken; modifiers=1

@@ -13,6 +13,40 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JwtCryptographicVerifierTest {
+    @Test void r04b03ReproducesJjwtTemporalConversionAtItsSource() {
+        String malformed = sign(HEADER, BODY.replace("1900000900", "[]"));
+        var parser = io.jsonwebtoken.Jwts.parserBuilder().setSigningKey(new SecretKeySpec(KEY,"HmacSHA256"))
+                .setClock(() -> Date.from(NOW)).build();
+        IllegalStateException failure = assertThrows(IllegalStateException.class, () -> parser.parse(malformed));
+        assertEquals("io.jsonwebtoken.impl.JwtMap",failure.getStackTrace()[0].getClassName());
+        assertEquals("toDate",failure.getStackTrace()[0].getMethodName());
+        assertTrue(Arrays.stream(failure.getStackTrace()).anyMatch(s -> s.getClassName().equals("io.jsonwebtoken.impl.DefaultClaims") && s.getMethodName().equals("getExpiration")));
+    }
+    static Stream<Arguments> anomalousDates() {
+        return Stream.of("iat","exp","nbf").flatMap(name -> Stream.of("[]","{}","true","false","null","\"1900000100\"","1900000100.0","1900000100e0","-0","9223372036854775808")
+                .map(value -> Arguments.of(name,value)));
+    }
+    @ParameterizedTest @MethodSource("anomalousDates")
+    void r04b03MalformedTemporalTypesHavePreciseRedactedRejection(String name,String value) {
+        String body = name.equals("nbf") ? BODY.replace("}",",\"nbf\":"+value+"}")
+                : BODY.replace(name.equals("exp")?"1900000900":"1900000000",value);
+        invalid(sign(HEADER,body));
+    }
+    @Test void r04b03KeyAndClockFailuresAreNotHiddenByMalformedJwtHandling() {
+        for(var expected:List.of(SecurityValidationFailure.DEPENDENCY_UNAVAILABLE,SecurityValidationFailure.CONTRACT_VIOLATION)) {
+            var verifier=new JwtCryptographicVerifier(policy("ctx"),(id,alg) -> { throw new SecurityValidationException(expected); },CLOCK);
+            var failure=assertThrows(SecurityValidationException.class,() -> verifier.verify(sign(HEADER,BODY.replace("1900000900","[]"))));
+            assertEquals(expected,failure.failure()); assertNull(failure.getCause());
+        }
+        var broken=new JwtCryptographicVerifier(policy("ctx"),(id,alg) -> { throw new IllegalStateException("key-secret-sentinel"); },CLOCK);
+        assertEquals(SecurityValidationFailure.CONTRACT_VIOLATION,assertThrows(SecurityValidationException.class,() -> broken.verify(sign(HEADER,BODY))).failure());
+        Clock defective = new Clock() {
+            public ZoneId getZone() { return ZoneOffset.UTC; }
+            public Clock withZone(ZoneId zone) { return this; }
+            public Instant instant() { throw new IllegalStateException("Internal clock failure"); }
+        };
+        assertThrows(IllegalStateException.class,() -> verifier(defective).verify(sign(HEADER,BODY)));
+    }
     static final byte[] KEY = "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.US_ASCII);
     static final Instant NOW = Instant.ofEpochSecond(1900000100);
     static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
