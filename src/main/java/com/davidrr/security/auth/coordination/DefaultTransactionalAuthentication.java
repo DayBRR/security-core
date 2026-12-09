@@ -12,15 +12,14 @@ import java.util.function.LongSupplier;
 import static com.davidrr.security.auth.coordination.AuthenticationOutcome.Reason;
 import static com.davidrr.security.auth.coordination.AuthenticationOutcome.Status;
 
-/** Internal 04C-II login engine. Deliberately neither public nor a partial implementation of the
- * two-operation facade. III must complete THIS class before exposing it; no refresh placeholder.
+/** Synchronous login and refresh engine. Only a confirmed commit return permits publication.
  *
  * All injected ports are trusted, locally bounded and coherently composed. Equal context strings
  * or Java object identity cannot certify a common commit authority; adapters must prove it. Every
  * writer in the bounded domain must respect the same ordering and immutable lifetime. This class
  * adds neither independent transactions, retry, transport nor automatic framework registration.
  */
-final class DefaultTransactionalAuthentication<C> {
+public final class DefaultTransactionalAuthentication<C> implements TransactionalAuthentication<C> {
     private final AuthenticationPolicy policy;
     private final LoginCredentialVerifier<C> verifier;
     private final AuthUnitOfWork units;
@@ -28,6 +27,7 @@ final class DefaultTransactionalAuthentication<C> {
     private final CredentialIssueBinding binding;
     private final AtomicRefreshSessionStore sessions;
     private final BoundedRefreshSessionStore bounded;
+    private final AccountRevisionWriter revisions;
     private final AccessTokenIssuer issuer;
     private final RefreshSecrets secrets;
     private final AuthenticationEvidence evidence;
@@ -35,7 +35,7 @@ final class DefaultTransactionalAuthentication<C> {
     private final Clock clock;
     private final LongSupplier nanos;
 
-    DefaultTransactionalAuthentication(AuthenticationPolicy policy, LoginCredentialVerifier<C> verifier,
+    public DefaultTransactionalAuthentication(AuthenticationPolicy policy, LoginCredentialVerifier<C> verifier,
             AuthUnitOfWork units, AccountIssueStatePort accounts, CredentialIssueBinding binding,
             AtomicRefreshSessionStore sessions, BoundedRefreshSessionStore bounded,
             AccountRevisionWriter revisions, AccessTokenIssuer issuer, RefreshSecrets secrets,
@@ -47,10 +47,14 @@ final class DefaultTransactionalAuthentication<C> {
         this.policy = policy; this.verifier = verifier; this.units = units; this.accounts = accounts;
         this.binding = binding; this.sessions = sessions; this.bounded = bounded; this.issuer = issuer;
         this.secrets = secrets; this.evidence = evidence; this.observer = observer; this.clock = clock; this.nanos = nanos;
-        // Revision writer is mandatory for the eventual composition but login never advances it.
+        this.revisions = revisions;
     }
 
-    AuthenticationOutcome login(C credentials) {
+    @Override public AuthenticationOutcome login(C credentials) { return execute(credentials, null, false); }
+
+    @Override public AuthenticationOutcome refresh(char[] presentedRefresh) { return execute(null, presentedRefresh, true); }
+
+    private AuthenticationOutcome execute(C credentials, char[] presented, boolean refresh) {
         Operation op = new Operation(new Timing(nanos));
         AuthenticationOutcome result;
         AuthorizedCredentials pair = null;
@@ -58,20 +62,37 @@ final class DefaultTransactionalAuthentication<C> {
         try {
             op.budget = new MonotonicAuthBudget(policy.operationTimeout(), op.timing);
             time(op);
-            if (credentials == null) throw new AuthStateRejectedException();
-            op.attempt = verifier.verify(credentials, op.budget);
-            if (op.attempt == null) throw integrity();
-            CredentialIssueProof proof = op.attempt.proof();
-            if (proof == null) throw integrity();
-            SecurityIdentity hint = binding.identity(proof);
-            if (hint == null) throw integrity();
+            CredentialIssueProof proof;
+            SecurityIdentity hint;
+            RefreshDigest digest;
+            if (refresh) {
+                op.rejection = Reason.ACCOUNT_STATE_REJECTED;
+                if (!RefreshClassifier.canonical(presented)) return observedDenial(op, Reason.REFRESH_INVALID);
+                char[] owned = presented.clone();
+                try { digest = checkedDigest(op, owned); }
+                finally { Arrays.fill(owned, '\0'); }
+                Optional<RefreshOwner> owner = sessions.locateOwner(digest, op.budget);
+                if (owner == null) throw integrity();
+                if (owner.isEmpty()) return observedDenial(op, Reason.REFRESH_INVALID);
+                op.ownerHint = owner.get(); hint = owner.get().identity(); proof = null;
+            } else {
+                if (credentials == null) throw new AuthStateRejectedException();
+                op.attempt = verifier.verify(credentials, op.budget);
+                if (op.attempt == null) throw integrity();
+                proof = op.attempt.proof();
+                if (proof == null) throw integrity();
+                hint = binding.identity(proof);
+                if (hint == null) throw integrity();
+                digest = null;
+            }
             time(op); op.budget.requireRemaining();
-            PendingTransition prepared;
+            Transition transition;
+            final Transition[] callbackResult = new Transition[1];
             try {
-                prepared = units.committed(op.budget, tx -> {
+                transition = units.committed(op.budget, tx -> {
                     if (op.callbackEntered) throw integrity();
                     op.callbackEntered = true;
-                    try { return prepare(op, tx, hint, proof); }
+                    try { return callbackResult[0] = refresh ? prepareRefresh(op, tx, digest) : prepare(op, tx, hint, proof); }
                     catch (AuthTransitionException failure) {
                         // Only the UoW can report commit destination. A subordinate port cannot
                         // manufacture it by throwing a commit code inside the callback.
@@ -87,15 +108,22 @@ final class DefaultTransactionalAuthentication<C> {
             } catch (AuthTransitionException failure) {
                 op.unitFailure = failure.failure(); throw failure;
             }
-            if (!op.callbackEntered || prepared == null || prepared != op.pending) throw integrity();
-            if (!op.closeCapabilities()) throw integrity();
-            op.budget.requireRemaining(); checkExpiry(op, time(op));
-            op.budget.requireRemaining(); // Clock/check work must not hide an exhausted deadline.
-            pair = new AuthorizedCredentials(prepared.access.compactToken(), prepared.refresh,
-                    prepared.access.expiresAt(), prepared.refreshExpiry);
-            op.budget.requireRemaining(); // Failed construction/expiry never leaves a partial pair.
-            result = new AuthenticationOutcome(Status.AUTHORIZED, Reason.NONE, pair);
-            transferred = true;
+            if (!op.callbackEntered || transition == null || transition != callbackResult[0]) throw integrity();
+            if (transition instanceof Denial denial) {
+                result = new AuthenticationOutcome(denial.effects ? Status.DENIED_EFFECTS_CONFIRMED : Status.DENIED_NO_WRITES,
+                        denial.reason, null);
+            } else {
+                PendingTransition prepared = (PendingTransition) transition;
+                if (prepared != op.pending) throw integrity();
+                if (!op.closeCapabilities()) throw integrity();
+                op.budget.requireRemaining(); checkExpiry(op, time(op));
+                op.budget.requireRemaining(); // Clock/check work must not hide an exhausted deadline.
+                pair = new AuthorizedCredentials(prepared.access.compactToken(), prepared.refresh,
+                        prepared.access.expiresAt(), prepared.refreshExpiry);
+                op.budget.requireRemaining(); // Failed construction never leaves a partial pair.
+                result = new AuthenticationOutcome(Status.AUTHORIZED, Reason.NONE, pair);
+                transferred = true;
+            }
         } catch (RuntimeException failure) {
             result = failed(op, failure);
         } finally {
@@ -112,6 +140,125 @@ final class DefaultTransactionalAuthentication<C> {
             catch (RuntimeException ignored) { /* best effort; never retry login */ }
         }
         return result;
+    }
+
+    /** Input/unknown denials have no transaction and no candidate to publish. */
+    private AuthenticationOutcome observedDenial(Operation op, Reason reason) {
+        op.budget.requireRemaining();
+        AuthenticationOutcome result = new AuthenticationOutcome(Status.DENIED_NO_WRITES, reason, null);
+        if (op.timing.valid) try { observer.completed(result.status(), Duration.ofNanos(op.timing.elapsed)); }
+        catch (RuntimeException ignored) { /* local best effort */ }
+        return result;
+    }
+    private RefreshDigest checkedDigest(Operation op, char[] value) {
+        RefreshDigest expected = profileDigest(value);
+        char[] isolated = value.clone();
+        try {
+            RefreshDigest actual = secrets.digest(isolated, op.budget);
+            if (actual == null || !equalDigest(expected, actual)) throw integrity();
+        } finally { Arrays.fill(isolated, '\0'); }
+        op.budget.requireRemaining(); return expected;
+    }
+    private record Views(RefreshTokenView token, SessionLifetimeView lifetime) {}
+    private Views views(Operation op, AuthTransaction tx, AccountIssueLease lease, RefreshDigest digest) {
+        Optional<RefreshTokenView> token = sessions.inspect(tx, lease, digest);
+        Optional<SessionLifetimeView> lifetime = bounded.inspectLifetime(tx, lease, digest);
+        if (token == null || lifetime == null) throw integrity();
+        if (token.isEmpty()) {
+            if (lifetime.isPresent()) throw integrity();
+            return null;
+        }
+        if (lifetime.isEmpty() || !op.ownerHint.equals(token.get().owner())
+                || !op.ownerHint.equals(lifetime.get().owner())) throw integrity();
+        context(op, tx); return new Views(token.get(), lifetime.get());
+    }
+    private Transition classify(Operation op, AuthTransaction tx, AccountIssueLease lease,
+            RefreshDigest digest, Views views, Instant now) {
+        if (views == null) return new Denial(Reason.REFRESH_INVALID, false);
+        RefreshClassifier.Kind kind;
+        try { kind = RefreshClassifier.classify(views.token, views.lifetime, now, policy.replayWindow()); }
+        catch (DateTimeException | ArithmeticException invalidTime) { throw new LocalFailure(Reason.INVALID_TIME); }
+        return switch (kind) {
+            case ACTIVE -> null;
+            case EXPIRED -> new Denial(Reason.REFRESH_EXPIRED, false);
+            case REVOKED -> new Denial(Reason.REFRESH_REVOKED, false);
+            case REUSED -> new Denial(Reason.REFRESH_REUSED, false);
+            case REPLAY -> {
+                boolean first = sessions.recordReplayOnce(tx, lease, digest, now);
+                if (first) {
+                    sessions.revokeAll(tx, lease, SessionCloseReason.REPLAY, now);
+                    if (revisions.advance(tx, lease, AccountInvalidationCause.REPLAY_CONFIRMED) == null) throw integrity();
+                    evidence.append(tx, lease, AuthenticationEvidence.Event.REPLAY_ACCOUNT);
+                }
+                yield new Denial(Reason.REFRESH_REUSED, first);
+            }
+        };
+    }
+    private Transition prepareRefresh(Operation op, AuthTransaction tx, RefreshDigest digest) {
+        AccountIssueLease lease = accounts.acquire(tx, op.ownerHint.identity());
+        if (lease == null) throw integrity();
+        accounts.requireActive(tx, lease); context(op, tx);
+        Views initial = views(op, tx, lease, digest);
+        Transition denial = classify(op, tx, lease, digest, initial, time(op));
+        if (denial != null) return denial;
+        op.rejection = Reason.ACCOUNT_STATE_REJECTED;
+        AccountSecuritySnapshot snapshot = accounts.requireCurrent(tx, lease);
+        if (snapshot == null || !op.ownerHint.identity().equals(snapshot.identity())
+                || snapshot.admission() != AdmissionState.ADMITTED) throw integrity();
+        if (!snapshot.revision().equals(initial.token.revision())) return new Denial(Reason.ACCOUNT_STATE_REJECTED, false);
+        PreparedAccessToken access = issuer.prepareRefresh(tx, lease, digest);
+        if (access == null) throw integrity();
+        op.secret = secrets.generate(op.budget);
+        if (op.secret == null) throw integrity();
+        char[] copy = op.secret.copy();
+        try {
+            if (!RefreshClassifier.canonical(copy)) throw integrity();
+            op.pending = new PendingTransition(copy.clone());
+        } finally { if (copy != null) Arrays.fill(copy, '\0'); }
+        op.pending.access = access;
+        RefreshDigest next = checkedDigest(op, op.pending.refresh);
+        if (next.equals(digest)) throw integrity();
+        if (!op.closeSecret()) throw integrity();
+        Instant now = time(op);
+        Views current = views(op, tx, lease, digest);
+        if (!initial.equals(current)) throw integrity();
+        // Destroy prepared credentials before any alternate denial can persist ACCOUNT effects.
+        RefreshClassifier.Kind kind;
+        try { kind = RefreshClassifier.classify(current.token, current.lifetime, now, policy.replayWindow()); }
+        catch (DateTimeException | ArithmeticException invalidTime) { throw new LocalFailure(Reason.INVALID_TIME); }
+        if (kind != RefreshClassifier.Kind.ACTIVE) {
+            op.pending.destroy(); op.pending = null;
+            return classify(op, tx, lease, digest, current, now);
+        }
+        op.pending.absolute = initial.lifetime.absoluteExpiresAt();
+        Instant ttl = add(now, policy.refreshTtl());
+        op.pending.refreshExpiry = ttl.isBefore(op.pending.absolute) ? ttl : op.pending.absolute;
+        checkExpiry(op, now); op.budget.requireRemaining();
+        ConsumeResult consumed = bounded.consumeAndCreateBounded(tx, lease,
+                new RotationCommand(digest, next, now, op.pending.refreshExpiry));
+        if (consumed == ConsumeResult.NOT_CURRENT) {
+            op.pending.destroy(); op.pending = null;
+            denial = classify(op, tx, lease, digest, views(op, tx, lease, digest), time(op));
+            if (denial == null) throw integrity();
+            return denial;
+        }
+        if (consumed != ConsumeResult.ROTATED) throw integrity();
+        verifyRotation(op, tx, lease, digest, next, initial, now, snapshot);
+        evidence.append(tx, lease, AuthenticationEvidence.Event.REFRESH_PREPARED);
+        verifyRotation(op, tx, lease, digest, next, initial, now, snapshot);
+        if (!snapshot.equals(accounts.requireCurrent(tx, lease))) throw integrity();
+        op.budget.requireRemaining(); checkExpiry(op, time(op)); op.budget.requireRemaining();
+        return op.pending;
+    }
+    private void verifyRotation(Operation op, AuthTransaction tx, AccountIssueLease lease,
+            RefreshDigest previous, RefreshDigest next, Views initial, Instant consumedAt, AccountSecuritySnapshot snapshot) {
+        Views old = views(op, tx, lease, previous), successor = views(op, tx, lease, next);
+        if (old == null || successor == null || !old.lifetime.equals(initial.lifetime)
+                || !successor.lifetime.equals(initial.lifetime) || old.token.state() != RefreshTokenState.ROTATED
+                || !old.token.expiresAt().equals(initial.token.expiresAt())
+                || !old.token.rotatedAt().equals(Optional.of(consumedAt)) || old.token.sessionClosed() || old.token.replayRecorded()
+                || !old.token.revision().equals(snapshot.revision())) throw integrity();
+        coherent(op, tx, lease, next, snapshot, initial.token.owner().sessionId(), initial.lifetime.startedAt());
     }
 
     private PendingTransition prepare(Operation op, AuthTransaction tx, SecurityIdentity hint, CredentialIssueProof proof) {
@@ -272,7 +419,9 @@ final class DefaultTransactionalAuthentication<C> {
         final Reason reason;
         LocalFailure(Reason reason) { super("Authentication local check failed", null, false, false); this.reason = reason; }
     }
-    private static final class PendingTransition {
+    private sealed interface Transition permits PendingTransition, Denial {}
+    private record Denial(Reason reason, boolean effects) implements Transition {}
+    private static final class PendingTransition implements Transition {
         private final char[] refresh;
         private PreparedAccessToken access;
         private Instant refreshExpiry, absolute;
@@ -285,6 +434,7 @@ final class DefaultTransactionalAuthentication<C> {
         LoginCredentialVerifier.Attempt attempt;
         RefreshSecrets.Secret secret;
         PendingTransition pending;
+        RefreshOwner ownerHint;
         Instant lastTime;
         boolean callbackEntered, confirmed, cleanupFailed;
         AuthTransitionFailure unitFailure;

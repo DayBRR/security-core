@@ -15,6 +15,23 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public final class SessionLifetimeContract {
     private SessionLifetimeContract() {}
+    public static <C> void refreshChain(CoordinatorFixture<C> f) {
+        char[] current = CoordinatorReplayContract.login(f);
+        var limits = f.observe().lifetimes();
+        try {
+            for (int i=0;i<3;i++) {
+                f.advance(java.time.Duration.ofSeconds(1));
+                var outcome = f.refresh(current);
+                assertEquals(com.davidrr.security.auth.coordination.AuthenticationOutcome.Status.AUTHORIZED, outcome.status(), "[L02] rotation");
+                try(var pair=outcome.credentials().orElseThrow()) {
+                    java.util.Arrays.fill(current,'\0'); current=pair.refreshToken();
+                    assertEquals(limits,f.observe().lifetimes(),"[L02] immutable absolute maximum");
+                }
+            }
+            assertEquals(4, f.observe().tokens().size());
+            assertEquals(1, f.observe().tokens().values().stream().filter(t -> t.state()==RefreshTokenState.ACTIVE).count());
+        } finally { java.util.Arrays.fill(current,'\0'); }
+    }
 
     /** II entry point: only initial login, no invocation of the rotation scenarios below. */
     public static <C> void initialLogin(CoordinatorFixture<C> f) {

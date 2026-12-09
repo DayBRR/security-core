@@ -36,7 +36,7 @@ class TransactionalLoginTest {
     static <C> ReferenceCoordinatorFixture<C> wire(ReferenceCoordinatorFixture<C> f, AuthUnitOfWork units) {
         var engine = new DefaultTransactionalAuthentication<>(f.policy(), f.verifier(), units, f.accounts(), f.binding(),
                 f.store(), f.bounded(), f.revisions(), f.issuer(), f.secrets(), f.evidence(), f.observer(), f.clock(), f.nanos());
-        f.driver(engine::login); return f;
+        f.driver(engine::login); f.refreshDriver(engine::refresh); return f;
     }
     static void denied(AuthenticationOutcome result, AuthenticationOutcome.Status status, AuthenticationOutcome.Reason reason) {
         assertEquals(status, result.status()); assertEquals(reason, result.reason()); assertTrue(result.credentials().isEmpty());
@@ -352,12 +352,14 @@ class TransactionalLoginTest {
             assertEquals("generation-v1", b.observe().accounts().get(b.identity()).revision().scheme());
         }
     }
-    @Test void loginC26AlternativeCHasNoPublicSurfaceFacadeOrRefresh() {
+    @Test void loginC26CompleteFacadeHasExactPublicSurface() {
         Class<?> type = DefaultTransactionalAuthentication.class;
-        assertTrue(Modifier.isFinal(type.getModifiers())); assertFalse(Modifier.isPublic(type.getModifiers()));
-        assertFalse(TransactionalAuthentication.class.isAssignableFrom(type)); assertEquals(0, type.getConstructors().length);
+        assertTrue(Modifier.isFinal(type.getModifiers())); assertTrue(Modifier.isPublic(type.getModifiers()));
+        assertTrue(TransactionalAuthentication.class.isAssignableFrom(type)); assertEquals(1, type.getConstructors().length);
+        assertEquals(14, type.getConstructors()[0].getParameterCount());
+        assertEquals(Set.of("login", "refresh"), Arrays.stream(type.getDeclaredMethods()).filter(m -> Modifier.isPublic(m.getModifiers())).map(Method::getName).collect(java.util.stream.Collectors.toSet()));
         for (Method method : type.getDeclaredMethods()) {
-            assertNotEquals("refresh", method.getName()); assertFalse(Modifier.isPublic(method.getModifiers())); assertFalse(Modifier.isProtected(method.getModifiers()));
+            assertFalse(Modifier.isProtected(method.getModifiers()));
         }
     }
 

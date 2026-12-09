@@ -15,10 +15,15 @@ import java.util.function.*;
 public interface CoordinatorFixture<C> extends AutoCloseable {
     enum Boundary {
         VERIFIED, IDENTITY, POOL, ACQUIRE, AFTER_BIND, AFTER_SIGN, BEFORE_CREATE, AFTER_CREATE,
-        BEFORE_EVIDENCE, AFTER_EVIDENCE, BEFORE_COMMIT, AFTER_DURABLE_BEFORE_ACK, AFTER_ACK
+        BEFORE_EVIDENCE, AFTER_EVIDENCE, BEFORE_COMMIT, AFTER_DURABLE_BEFORE_ACK, AFTER_ACK,
+        BEFORE_ROTATE, AFTER_ROTATE, BEFORE_REPLAY, AFTER_REPLAY, BEFORE_REVOKE, AFTER_REVOKE,
+        BEFORE_REVISION, AFTER_REVISION, AFTER_CLASSIFY
     }
     enum CommitMode { CONFIRMED, ROLLBACK, UNKNOWN_NOT_DURABLE, UNKNOWN_DURABLE }
-    enum Defect { NONE, CLOSE_NO_OP, CLOSE_WRAPPER_ONLY, RESURRECT_ROLLBACK, EARLY_PUBLICATION, EVIDENCE_NO_OP }
+    enum Defect { NONE, CLOSE_NO_OP, CLOSE_WRAPPER_ONLY, RESURRECT_ROLLBACK, EARLY_PUBLICATION, EVIDENCE_NO_OP,
+        REPLAY_NO_DEDUP, EXTEND_LIFETIME }
+    record OperationObservation(long id, boolean ack, boolean durable, int callbacks, int publications,
+            String destination, List<Boundary> boundaries, Observation observation) {}
     record Account(SecurityRevision revision, boolean admitted, long material) {}
     record Observation(Map<SecurityIdentity, Account> accounts,
             Map<SessionId, SessionLifetimeView> lifetimes, Map<RefreshDigest, RefreshTokenView> tokens,
@@ -51,6 +56,10 @@ public interface CoordinatorFixture<C> extends AutoCloseable {
     AuthOperationBudget directBudget();
     void driver(Function<C, AuthenticationOutcome> login);
     AuthenticationOutcome login(C credentials);
+    void refreshDriver(Function<char[], AuthenticationOutcome> refresh);
+    AuthenticationOutcome refresh(char[] presented);
+    long operationId();
+    List<OperationObservation> operationObservations();
     Observation observe();
     Counts counts();
     void publish(Object result);

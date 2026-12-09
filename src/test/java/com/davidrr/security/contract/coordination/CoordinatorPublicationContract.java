@@ -13,6 +13,44 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public final class CoordinatorPublicationContract {
     private CoordinatorPublicationContract() {}
+    public static <C> void refreshDestination(CoordinatorFixture<C> f, CommitMode mode) {
+        char[] original = CoordinatorReplayContract.login(f);
+        try {
+            var before = f.observe(); int callbacks = f.counts().callbacks();
+            f.commitMode(mode); var result = f.refresh(original);
+            var expected = switch (mode) {
+                case CONFIRMED -> AuthenticationOutcome.Status.AUTHORIZED;
+                case ROLLBACK -> AuthenticationOutcome.Status.ROLLBACK_CONFIRMED;
+                default -> AuthenticationOutcome.Status.COMMIT_UNKNOWN;
+            };
+            assertEquals(expected, result.status(), "[C17] refresh commit destination");
+            assertEquals(callbacks + 1, f.counts().callbacks(), "[C17] callback retry");
+            if (mode == CommitMode.CONFIRMED || mode == CommitMode.UNKNOWN_DURABLE) assertNotEquals(before, f.observe());
+            else assertEquals(before, f.observe());
+            if (mode == CommitMode.CONFIRMED) { f.publish(result); result.credentials().orElseThrow().close(); }
+            else assertTrue(result.credentials().isEmpty());
+        } finally { java.util.Arrays.fill(original, '\0'); }
+    }
+    public static <C> void refreshAckBarrier(CoordinatorFixture<C> f) throws Exception {
+        char[] original = CoordinatorReplayContract.login(f);
+        CountDownLatch durable = new CountDownLatch(1), ack = new CountDownLatch(1);
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            f.hook(p -> { if (p == Boundary.AFTER_DURABLE_BEFORE_ACK) {
+                durable.countDown(); try { assertTrue(ack.await(5, TimeUnit.SECONDS), "ACK barrier infrastructure failed"); }
+                catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); throw new AssertionError(interrupted); }
+            }});
+            Future<AuthenticationOutcome> pending = worker.submit(() -> {
+                var result = f.refresh(original); f.publish(result); return result;
+            });
+            assertTrue(durable.await(5,TimeUnit.SECONDS)); assertFalse(pending.isDone(), "[C20] return before ACK");
+            assertEquals(0, f.counts().publications());
+            assertEquals(2, f.observe().tokens().size());
+            ack.countDown(); var result = pending.get(5,TimeUnit.SECONDS);
+            assertEquals(AuthenticationOutcome.Status.AUTHORIZED,result.status()); result.credentials().orElseThrow().close();
+            assertTrue(f.operationObservations().stream().allMatch(o -> o.publications() == 0 || o.ack()), "[C20] wrong operation ACK");
+        } finally { ack.countDown(); worker.shutdownNow(); assertTrue(worker.awaitTermination(5,TimeUnit.SECONDS)); java.util.Arrays.fill(original,'\0'); }
+    }
     public static <C> void ackBarrier(CoordinatorFixture<C> f) {
         var before = f.observe(); CountDownLatch durable = new CountDownLatch(1), ack = new CountDownLatch(1);
         f.hook(point -> {
