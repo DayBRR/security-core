@@ -16,6 +16,37 @@ import static org.junit.jupiter.api.Assertions.*;
 public final class SessionLifetimeContract {
     private SessionLifetimeContract() {}
 
+    /** II entry point: only initial login, no invocation of the rotation scenarios below. */
+    public static <C> void initialLogin(CoordinatorFixture<C> f) {
+        var outcome = f.login(f.good());
+        assertEquals(com.davidrr.security.auth.coordination.AuthenticationOutcome.Status.AUTHORIZED, outcome.status());
+        try (var pair = outcome.credentials().orElseThrow()) {
+            var observed = f.observe();
+            assertEquals(1, observed.tokens().size()); assertEquals(1, observed.lifetimes().size());
+            var token = observed.tokens().values().iterator().next();
+            var lifetime = observed.lifetimes().get(token.owner().sessionId());
+            assertEquals(f.identity(), token.owner().identity()); assertEquals(token.owner(), lifetime.owner());
+            assertEquals(observed.accounts().get(f.identity()).revision(), token.revision());
+            assertEquals(lifetime.startedAt().plus(f.policy().sessionMaxLifetime()), lifetime.absoluteExpiresAt());
+            Instant ttl = lifetime.startedAt().plus(f.policy().refreshTtl());
+            Instant expected = ttl.isBefore(lifetime.absoluteExpiresAt()) ? ttl : lifetime.absoluteExpiresAt();
+            assertEquals(expected, token.expiresAt()); assertEquals(expected, pair.refreshExpiresAt());
+            assertEquals(RefreshTokenState.ACTIVE, token.state());
+            assertEquals(java.util.List.of(com.davidrr.security.auth.coordination.AuthenticationEvidence.Event.LOGIN_PREPARED), observed.evidence(), "[L01] mandatory evidence absent");
+        }
+    }
+
+    /** Initial bounded input cannot create a token/lifetime with a caller-expanded cap. */
+    public static <C> void invalidInitialExpiry(CoordinatorFixture<C> f) {
+        var before = f.observe(); Instant now = f.clock().instant();
+        var failure = assertThrows(AuthTransitionException.class, () -> f.units().committed(f.directBudget(), tx -> {
+            var lease = f.accounts().acquire(tx, f.identity());
+            return f.bounded().createBounded(tx, lease, new NewRefreshSession(digest(77), now, now.plusSeconds(11)), now.plusSeconds(10));
+        }));
+        assertEquals(AuthTransitionFailure.INTEGRITY_FAILURE, failure.failure());
+        assertEquals(before, f.observe(), "[L01] invalid initial expiry wrote an orphan aggregate");
+    }
+
     /** Independent committed observer, not the transaction's pending in-memory values. */
     public interface Fixture {
         AuthUnitOfWork units();

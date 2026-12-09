@@ -8,6 +8,9 @@ import java.lang.reflect.Modifier;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
+import com.davidrr.security.contract.coordination.*;
+import static com.davidrr.security.contract.coordination.CoordinatorFixture.*;
+import static com.davidrr.security.auth.coordination.TransactionalLoginTest.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AuthenticationTimeTest {
@@ -18,6 +21,122 @@ class AuthenticationTimeTest {
     }
     private static void failure(AuthTransitionFailure expected, Runnable action) {
         assertEquals(expected, assertThrows(AuthTransitionException.class, action::run).failure());
+    }
+
+    @Test void loginExpiryBeforeCreateBeforeCallbackEndAndAfterAckHasPreciseDestination() {
+        for (Boundary point : List.of(Boundary.AFTER_SIGN, Boundary.AFTER_EVIDENCE, Boundary.AFTER_ACK))
+            try (var f = fixtureA()) {
+                Instant start = f.clock().instant(); f.hook(p -> { if (p == point) f.time(start.plusSeconds(30)); }); wire(f);
+                denied(f.login(f.good()), point == Boundary.AFTER_ACK ? AuthenticationOutcome.Status.PREPARED_EXPIRED_AFTER_COMMIT : AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT,
+                        AuthenticationOutcome.Reason.TOKEN_EXPIRED);
+                assertEquals(point == Boundary.AFTER_ACK ? 1 : 0, f.observe().tokens().size());
+                assertEquals(0, f.counts().publications());
+            }
+    }
+    @Test void loginBudgetAtEveryBoundaryIsSingleAndUnknownOnlyBeforeAck() {
+        for (Boundary point : List.of(Boundary.VERIFIED, Boundary.POOL, Boundary.ACQUIRE, Boundary.AFTER_BIND,
+                Boundary.AFTER_SIGN, Boundary.AFTER_CREATE, Boundary.AFTER_EVIDENCE, Boundary.BEFORE_COMMIT,
+                Boundary.AFTER_DURABLE_BEFORE_ACK, Boundary.AFTER_ACK)) try (var f = fixtureA()) {
+            f.hook(p -> { if (p == point) f.exhaust(); }); wire(f);
+            var result = f.login(f.good());
+            var status = point == Boundary.AFTER_ACK ? AuthenticationOutcome.Status.FAILED_AFTER_COMMIT
+                    : point == Boundary.AFTER_DURABLE_BEFORE_ACK ? AuthenticationOutcome.Status.COMMIT_UNKNOWN : AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT;
+            assertEquals(status, result.status(), point.toString()); assertTrue(result.credentials().isEmpty());
+            // A UoW-origin timeout after callback need not carry the triggering category separately.
+            assertEquals(status == AuthenticationOutcome.Status.COMMIT_UNKNOWN ? AuthenticationOutcome.Reason.UNEXPECTED : AuthenticationOutcome.Reason.BUDGET_EXHAUSTED, result.reason());
+            assertEquals(point == Boundary.AFTER_ACK || point == Boundary.AFTER_DURABLE_BEFORE_ACK ? 1 : 0, f.observe().tokens().size());
+            assertEquals(0, f.counts().publications());
+        }
+    }
+    @Test void loginClockRegressionIsDetectedAcrossPhasesAndDoesNotReclassifyAck() {
+        for (Boundary point : List.of(Boundary.VERIFIED, Boundary.AFTER_SIGN, Boundary.AFTER_EVIDENCE, Boundary.AFTER_ACK))
+            try (var f = fixtureA()) {
+                Instant start = f.clock().instant(); f.hook(p -> { if (p == point) f.time(start.minusNanos(1)); }); wire(f);
+                denied(f.login(f.good()), point == Boundary.AFTER_ACK ? AuthenticationOutcome.Status.FAILED_AFTER_COMMIT : AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT,
+                        AuthenticationOutcome.Reason.INVALID_TIME);
+                assertEquals(point == Boundary.AFTER_ACK ? 1 : 0, f.observe().tokens().size());
+            }
+    }
+    @Test void loginPublicationMarginIsStrictAtEqualityAndAllowsOneNanosecondBefore() {
+        for (int delta : List.of(-1, 0, 1)) try (var f = fixtureA()) {
+            var p = f.policy; f.policy = new AuthenticationPolicy(p.securityContextId(), p.operationTimeout(), p.refreshTtl(), p.sessionMaxLifetime(), p.replayWindow(), SECOND, p.replayPolicy());
+            Instant start = f.clock().instant(); f.hook(point -> { if (point == Boundary.AFTER_ACK) f.time(start.plusSeconds(29).plusNanos(delta)); }); wire(f);
+            var result = f.login(f.good());
+            if (delta < 0) { assertEquals(AuthenticationOutcome.Status.AUTHORIZED, result.status()); result.credentials().orElseThrow().close(); }
+            else denied(result, AuthenticationOutcome.Status.PREPARED_EXPIRED_AFTER_COMMIT, AuthenticationOutcome.Reason.TOKEN_EXPIRED);
+        }
+    }
+    @Test void loginRefreshAndMaximumExpiryAreCheckedAfterAckWithoutTruncatingAccess() {
+        for (boolean maximum : List.of(false, true)) try (var f = fixtureA()) {
+            var p = f.policy; f.policy = new AuthenticationPolicy(p.securityContextId(), p.operationTimeout(), maximum ? p.refreshTtl() : SECOND,
+                    maximum ? SECOND : p.sessionMaxLifetime(), p.replayWindow(), Duration.ZERO, p.replayPolicy());
+            Instant start = f.clock().instant(); f.hook(point -> { if (point == Boundary.AFTER_ACK) f.time(start.plusSeconds(1)); }); wire(f);
+            denied(f.login(f.good()), AuthenticationOutcome.Status.PREPARED_EXPIRED_AFTER_COMMIT, AuthenticationOutcome.Reason.TOKEN_EXPIRED);
+            assertEquals(1, f.observe().tokens().size());
+        }
+        try (var f = fixtureA()) {
+            var p = f.policy; f.policy = new AuthenticationPolicy(p.securityContextId(), p.operationTimeout(), p.refreshTtl(), SECOND, p.replayWindow(), Duration.ZERO, p.replayPolicy()); wire(f);
+            var result = f.login(f.good());
+            try (var pair = result.credentials().orElseThrow()) {
+                assertTrue(pair.accessExpiresAt().isAfter(f.observe().lifetimes().values().iterator().next().absoluteExpiresAt()), "Approved access residual remains explicit");
+            }
+        }
+    }
+    @Test void loginCheckedInstantAdditionsCannotHideOverflowBehindMinimum() {
+        for (boolean ttl : List.of(false, true)) try (var f = fixtureA()) {
+            var p = f.policy; Duration huge = Duration.ofSeconds(Long.MAX_VALUE);
+            f.policy = new AuthenticationPolicy(p.securityContextId(), p.operationTimeout(), ttl ? huge : p.refreshTtl(), ttl ? SECOND : huge,
+                    p.replayWindow(), Duration.ZERO, p.replayPolicy()); wire(f);
+            denied(f.login(f.good()), AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT, AuthenticationOutcome.Reason.INVALID_TIME);
+            assertTrue(f.observe().tokens().isEmpty());
+        }
+    }
+    @Test void loginPostAckClockFailureAndThresholdOverflowRemainConfirmed() {
+        try (var f = fixtureA()) {
+            f.failAt(Boundary.AFTER_ACK); wire(f);
+            denied(f.login(f.good()), AuthenticationOutcome.Status.FAILED_AFTER_COMMIT, AuthenticationOutcome.Reason.INVALID_TIME);
+            assertEquals(1, f.counts().commits());
+        }
+        try (var f = fixtureA()) {
+            var p = f.policy; f.policy = new AuthenticationPolicy(p.securityContextId(), p.operationTimeout(), p.refreshTtl(), p.sessionMaxLifetime(), p.replayWindow(), SECOND, p.replayPolicy());
+            f.hook(point -> { if (point == Boundary.AFTER_ACK) f.time(Instant.MAX); }); wire(f);
+            denied(f.login(f.good()), AuthenticationOutcome.Status.FAILED_AFTER_COMMIT, AuthenticationOutcome.Reason.INVALID_TIME);
+            assertEquals(1, f.observe().tokens().size());
+        }
+    }
+    @Test void lifetimeInitialTtlBelowEqualAndAboveMaximumUsesTheSameAggregate() {
+        for (Duration ttl : List.of(Duration.ofSeconds(30), Duration.ofSeconds(120), Duration.ofSeconds(200))) try (var f = fixtureA()) {
+            var p = f.policy; f.policy = new AuthenticationPolicy(p.securityContextId(), p.operationTimeout(), ttl, p.sessionMaxLifetime(), p.replayWindow(), p.publicationMargin(), p.replayPolicy());
+            wire(f); SessionLifetimeContract.initialLogin(f);
+        }
+    }
+    @Test void lifetimeInitialOverCapRequestCannotPartiallyCommit() { try (var f = fixtureA()) { SessionLifetimeContract.invalidInitialExpiry(f); } }
+    @Test void loginRejectsFutureIssuedAtFromARealIssuerWithAnIncoherentClock() {
+        try (var f = fixtureA()) {
+            f.issuer = f.issuerAt(f.clock().instant().plusSeconds(5)); wire(f);
+            denied(f.login(f.good()), AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT, AuthenticationOutcome.Reason.INVALID_TIME);
+            assertTrue(f.observe().tokens().isEmpty()); assertEquals(0, f.counts().commits());
+        }
+    }
+    @Test void loginFinalClockCannotHideBudgetExhaustionAfterAck() {
+        try (var f = fixtureA()) {
+            java.util.concurrent.atomic.AtomicBoolean confirmed = new java.util.concurrent.atomic.AtomicBoolean();
+            Clock normal = f.clock();
+            Clock costly = new Clock() {
+                @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+                @Override public Clock withZone(ZoneId zone) { return this; }
+                @Override public Instant instant() {
+                    if (confirmed.get()) f.exhaust();
+                    return normal.instant();
+                }
+            };
+            f.hook(point -> { if (point == Boundary.AFTER_ACK) confirmed.set(true); });
+            var engine = new DefaultTransactionalAuthentication<>(f.policy(), f.verifier(), f.units(), f.accounts(), f.binding(), f.store(),
+                    f.bounded(), f.revisions(), f.issuer(), f.secrets(), f.evidence(), f.observer(), costly, f.nanos());
+            f.driver(engine::login);
+            denied(f.login(f.good()), AuthenticationOutcome.Status.FAILED_AFTER_COMMIT, AuthenticationOutcome.Reason.BUDGET_EXHAUSTED);
+            assertEquals(1, f.counts().commits()); assertEquals(0, f.counts().publications());
+        }
     }
 
     @Test void policyRequiresAllExplicitComponentsAndSupportsTtlEitherSideOfMaximum() {
