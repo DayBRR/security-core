@@ -1,0 +1,89 @@
+# SEC-001-R04C-IV-01 reviewed public/protected API additions; JDK 17
+# Baseline SHA-256 8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22
+# Proposed additions: six approved owners, compiled JDK17 constructors/methods and record components; independent review pending.
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | CLASS modifiers=17
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | CTOR (Lcom/davidrr/security/jwt/authoritative/AccessV2VerificationPolicy;Lcom/davidrr/security/jwt/authoritative/TrustedJwtKeySource;Ljava/time/Clock;)V modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | JAVAP public com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier(com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy, com.davidrr.security.jwt.authoritative.TrustedJwtKeySource, java.time.Clock); | descriptor: (Lcom/davidrr/security/jwt/authoritative/AccessV2VerificationPolicy;Lcom/davidrr/security/jwt/authoritative/TrustedJwtKeySource;Ljava/time/Clock;)V
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | JAVAP public com.davidrr.security.jwt.authoritative.VerifiedJwtClaims verify(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/jwt/authoritative/VerifiedJwtClaims;
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | JAVAP public final class com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier | METHOD verify (Ljava/lang/String;)Lcom/davidrr/security/jwt/authoritative/VerifiedJwtClaims; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | CLASS modifiers=17
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | CTOR (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/time/Duration;Ljava/time/Duration;Lcom/davidrr/security/jwt/authoritative/JwtReadLimits;)V modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy(java.lang.String, java.lang.String, java.util.Set<java.lang.String>, java.util.Set<java.lang.String>, java.time.Duration, java.time.Duration, com.davidrr.security.jwt.authoritative.JwtReadLimits); | descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/time/Duration;Ljava/time/Duration;Lcom/davidrr/security/jwt/authoritative/JwtReadLimits;)V
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public com.davidrr.security.jwt.authoritative.JwtReadLimits readLimits(); | descriptor: ()Lcom/davidrr/security/jwt/authoritative/JwtReadLimits;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public final class com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy extends java.lang.Record
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public java.lang.String issuer(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public java.time.Duration clockSkew(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public java.time.Duration maxTokenLifetime(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public java.util.Set<java.lang.String> algorithms(); | descriptor: ()Ljava/util/Set;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | JAVAP public java.util.Set<java.lang.String> audiences(); | descriptor: ()Ljava/util/Set;
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD algorithms ()Ljava/util/Set; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD audiences ()Ljava/util/Set; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD clockSkew ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD hashCode ()I modifiers=17
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD issuer ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD maxTokenLifetime ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD readLimits ()Lcom/davidrr/security/jwt/authoritative/JwtReadLimits; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | RECORD 0 securityContextId java.lang.String
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | RECORD 1 issuer java.lang.String
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | RECORD 2 audiences java.util.Set<java.lang.String>
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | RECORD 3 algorithms java.util.Set<java.lang.String>
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | RECORD 4 clockSkew java.time.Duration
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | RECORD 5 maxTokenLifetime java.time.Duration
+com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy | RECORD 6 readLimits com.davidrr.security.jwt.authoritative.JwtReadLimits
+com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier | CLASS modifiers=17
+com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier | CTOR (Lcom/davidrr/security/jwt/authoritative/AccessV2CryptographicVerifier;Lcom/davidrr/security/jwt/authoritative/StrictAccessV2IdentityClaimsCodec;Lcom/davidrr/security/account/AccountSecurityGate;Ljava/time/Clock;)V modifiers=1
+com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier | JAVAP public com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier(com.davidrr.security.jwt.authoritative.AccessV2CryptographicVerifier, com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec, com.davidrr.security.account.AccountSecurityGate, java.time.Clock); | descriptor: (Lcom/davidrr/security/jwt/authoritative/AccessV2CryptographicVerifier;Lcom/davidrr/security/jwt/authoritative/StrictAccessV2IdentityClaimsCodec;Lcom/davidrr/security/account/AccountSecurityGate;Ljava/time/Clock;)V
+com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier | JAVAP public com.davidrr.security.jwt.authoritative.VerifiedAccessIdentity verify(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/jwt/authoritative/VerifiedAccessIdentity;
+com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier | JAVAP public final class com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier
+com.davidrr.security.jwt.authoritative.AuthoritativeAccessV2TokenVerifier | METHOD verify (Ljava/lang/String;)Lcom/davidrr/security/jwt/authoritative/VerifiedAccessIdentity; modifiers=1
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | CLASS modifiers=17
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | CTOR (Ljava/lang/String;Ljava/util/Set;)V modifiers=1
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | JAVAP public com.davidrr.security.account.TokenAccountClaims decode(com.davidrr.security.jwt.authoritative.VerifiedJwtClaims); | descriptor: (Lcom/davidrr/security/jwt/authoritative/VerifiedJwtClaims;)Lcom/davidrr/security/account/TokenAccountClaims;
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | JAVAP public com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec(java.lang.String, java.util.Set<java.lang.String>); | descriptor: (Ljava/lang/String;Ljava/util/Set;)V
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | JAVAP public final class com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec implements com.davidrr.security.jwt.authoritative.JwtClaimsCodec
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | METHOD decode (Lcom/davidrr/security/jwt/authoritative/VerifiedJwtClaims;)Lcom/davidrr/security/account/TokenAccountClaims; modifiers=1
+com.davidrr.security.jwt.authoritative.StrictAccessV2IdentityClaimsCodec | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | CLASS modifiers=17
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | CTOR (Lcom/davidrr/security/jwt/authoritative/AccessV2VerificationPolicy;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/time/Duration;)V modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy verification(); | descriptor: ()Lcom/davidrr/security/jwt/authoritative/AccessV2VerificationPolicy;
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy(com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy, java.lang.String, java.util.Set<java.lang.String>, java.util.Set<java.lang.String>, java.time.Duration); | descriptor: (Lcom/davidrr/security/jwt/authoritative/AccessV2VerificationPolicy;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;Ljava/time/Duration;)V
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public final class com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy extends java.lang.Record
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public java.lang.String audience(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public java.time.Duration accessTtl(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public java.util.Set<java.lang.String> acceptedNamespaces(); | descriptor: ()Ljava/util/Set;
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | JAVAP public java.util.Set<java.lang.String> acceptedRevisionSchemes(); | descriptor: ()Ljava/util/Set;
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD acceptedNamespaces ()Ljava/util/Set; modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD acceptedRevisionSchemes ()Ljava/util/Set; modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD accessTtl ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD audience ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD hashCode ()I modifiers=17
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | METHOD verification ()Lcom/davidrr/security/jwt/authoritative/AccessV2VerificationPolicy; modifiers=1
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | RECORD 0 verification com.davidrr.security.jwt.authoritative.AccessV2VerificationPolicy
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | RECORD 1 audience java.lang.String
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | RECORD 2 acceptedNamespaces java.util.Set<java.lang.String>
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | RECORD 3 acceptedRevisionSchemes java.util.Set<java.lang.String>
+com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy | RECORD 4 accessTtl java.time.Duration
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | CLASS modifiers=17
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | CTOR (Lcom/davidrr/security/jwt/issuance/AccessV2TokenIssuePolicy;Lcom/davidrr/security/auth/transaction/AccountIssueStatePort;Lcom/davidrr/security/auth/transaction/CredentialIssueBinding;Lcom/davidrr/security/auth/transaction/AtomicRefreshSessionStore;Lcom/davidrr/security/jwt/issuance/AccessSigningKeySource;Ljava/time/Clock;Ljava/security/SecureRandom;)V modifiers=1
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | JAVAP public com.davidrr.security.jwt.issuance.PreparedAccessToken prepareLogin(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.CredentialIssueProof); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/CredentialIssueProof;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken;
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | JAVAP public com.davidrr.security.jwt.issuance.PreparedAccessToken prepareRefresh(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.RefreshDigest); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken;
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | JAVAP public com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer(com.davidrr.security.jwt.issuance.AccessV2TokenIssuePolicy, com.davidrr.security.auth.transaction.AccountIssueStatePort, com.davidrr.security.auth.transaction.CredentialIssueBinding, com.davidrr.security.auth.transaction.AtomicRefreshSessionStore, com.davidrr.security.jwt.issuance.AccessSigningKeySource, java.time.Clock, java.security.SecureRandom); | descriptor: (Lcom/davidrr/security/jwt/issuance/AccessV2TokenIssuePolicy;Lcom/davidrr/security/auth/transaction/AccountIssueStatePort;Lcom/davidrr/security/auth/transaction/CredentialIssueBinding;Lcom/davidrr/security/auth/transaction/AtomicRefreshSessionStore;Lcom/davidrr/security/jwt/issuance/AccessSigningKeySource;Ljava/time/Clock;Ljava/security/SecureRandom;)V
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | JAVAP public final class com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer implements com.davidrr.security.jwt.issuance.AccessTokenIssuer
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | METHOD prepareLogin (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/CredentialIssueProof;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken; modifiers=1
+com.davidrr.security.jwt.issuance.StrictAccessV2TokenIssuer | METHOD prepareRefresh (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Lcom/davidrr/security/jwt/issuance/PreparedAccessToken; modifiers=1
