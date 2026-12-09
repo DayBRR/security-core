@@ -44,6 +44,17 @@ public class PublicApiContractTest {
             "AccessTokenIssuePolicy", "PreparedAccessToken", "AccessSigningKeySource", "SigningMaterial",
             "AccessTokenIssueFailure", "AccessTokenIssueException")
             .map(n -> "com.davidrr.security.jwt.issuance." + n).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    // 04C-I only: no DefaultTransactionalAuthentication or public budget/classifier helper.
+    private static final Set<String> APPROVED_COORDINATION_TYPES = Stream.concat(
+            Stream.of("TransactionalAuthentication", "LoginCredentialVerifier", "LoginCredentialVerifier$Attempt",
+                    "AuthenticationPolicy", "AuthenticationPolicy$ReplayPolicy", "RefreshSecrets", "RefreshSecrets$Secret",
+                    "SecureRandomRefreshSecrets", "AuthenticationEvidence", "AuthenticationEvidence$Event",
+                    "AuthenticationObserver", "AuthenticationOutcome", "AuthenticationOutcome$Status",
+                    "AuthenticationOutcome$Reason", "AuthorizedCredentials")
+                    .map(n -> "com.davidrr.security.auth.coordination." + n),
+            Stream.of("SessionLifetimeView", "BoundedRefreshSessionStore")
+                    .map(n -> "com.davidrr.security.auth.transaction.extension." + n))
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final java.util.regex.Pattern TYPE_HEADER = java.util.regex.Pattern.compile(
             "^(?:(?:public|protected|abstract|final|static|strictfp)\\s+)*"
                     + "(?:class|interface|enum|record|@interface)\\s+(" + TYPE_NAME + ")"
@@ -134,7 +145,7 @@ public class PublicApiContractTest {
             bearerAdditions = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
         String transactionAdditions = transactionInventory();
-        compareIssuanceAdditive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(),
+        compareCoordinationAdditive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(), coordinationInventory(),
                 snapshot(candidate, externalClasspath()), "candidate");
     }
 
@@ -145,13 +156,16 @@ public class PublicApiContractTest {
             verifyHash(Path.of(args[1]));
             System.out.print(snapshot(Path.of(args[1]), args[2]));
             verifyHash(Path.of(args[1]));
-        } else if ((args.length == 5 || args.length == 6 || args.length == 7 || args.length == 8 || args.length == 9) && args[0].equals("verify")) {
+        } else if ((args.length >= 5 && args.length <= 10) && args[0].equals("verify")) {
             Path baseline = Path.of(args[1]);
             verifyHash(baseline);
             String expected = Files.readString(Path.of(args[4]), StandardCharsets.UTF_8);
             compare(expected, snapshot(baseline, args[3]), "original baseline");
             String candidate = snapshot(Path.of(args[2]), args[3]);
-            if (args.length == 9) compareIssuanceAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+            if (args.length == 10) compareCoordinationAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), Files.readString(Path.of(args[9]), StandardCharsets.UTF_8), candidate, "candidate");
+            else if (args.length == 9) compareIssuanceAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), candidate, "candidate");
             else if (args.length == 8) compareTransactionAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
@@ -163,7 +177,7 @@ public class PublicApiContractTest {
             verifyHash(baseline);
             System.out.println("API/ABI PASS: original hash verified; legacy surface preserved; additions explicitly checked");
         } else {
-            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance]]]]");
+            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance [coordination]]]]]");
         }
     }
 
@@ -405,6 +419,61 @@ public class PublicApiContractTest {
             if (input == null) throw new AssertionError("Missing reviewed issuance inventory");
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
+    }
+
+    private static String coordinationInventory() throws Exception {
+        try (var input = PublicApiContractTest.class.getResourceAsStream("/compat/sec001-04c-approved-api-additions.txt")) {
+            if (input == null) throw new AssertionError("Missing reviewed coordination inventory");
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void compareCoordinationAdditive(String baseline, String additions, String bearer,
+            String transaction, String issuance, String coordination, String candidate, String label) {
+        String header = "# SEC-001-04C-I reviewed public/protected API additions; JDK 17\n# Baseline SHA-256 " + HASH + "\n";
+        if (coordination == null || !coordination.replace("\r\n", "\n").startsWith(header))
+            throw new AssertionError("Unreviewed coordination header");
+        SortedSet<String> e = declarations(coordination);
+        Set<String> previous = new TreeSet<>();
+        for (String inventory : List.of(baseline, additions, bearer, transaction, issuance))
+            previous.addAll(declarations(inventory));
+        if (e.isEmpty() || !Collections.disjoint(e, previous))
+            throw new AssertionError("Empty or overlapping coordination additions");
+        Set<String> owners = e.stream().map(line -> line.substring(0, line.indexOf(" | ")))
+                .collect(java.util.stream.Collectors.toSet());
+        if (!owners.equals(APPROVED_COORDINATION_TYPES))
+            throw new AssertionError("Coordination owners differ from approved 04C-I types");
+        for (String owner : owners) if (previous.stream().anyMatch(line -> line.startsWith(owner + " | ")))
+            throw new AssertionError("Coordination addition to previous owner");
+        SortedSet<String> remainder = new TreeSet<>(declarations(candidate));
+        if (!remainder.containsAll(e)) throw new AssertionError("Missing coordination additions");
+        remainder.removeAll(e);
+        compareIssuanceAdditive(baseline, additions, bearer, transaction, issuance,
+                String.join("\n", remainder) + "\n", label);
+    }
+
+    @Test void coordinationInventoryRejectsEveryMissingChangedOrUnapprovedDeclaration() throws Exception {
+        String b = Files.readString(Path.of("src/test/resources/compat/security-core-0.4.0-public-api.txt"));
+        String a = Files.readString(Path.of("src/test/resources/compat/sec001-03-approved-api-additions.txt"));
+        String d = Files.readString(Path.of("src/test/resources/compat/sec001-03b-approved-api-additions.txt"));
+        String e = transactionInventory(), f = issuanceInventory(), g = coordinationInventory();
+        String candidate = Stream.of(b,a,d,e,f,g).flatMap(s -> declarations(s).stream())
+                .collect(java.util.stream.Collectors.joining("\n", "", "\n"));
+        assertDoesNotThrow(() -> compareCoordinationAdditive(b,a,d,e,f,g,candidate,"fixture"));
+        String header = g.substring(0,g.indexOf('\n',g.indexOf('\n')+1)+1);
+        for (String bad : List.of("", header, g.replace("04C-I", "04C-II"), g.replace(HASH, "bad"),
+                g + declarations(g).first() + "\n", g + declarations(b).first() + "\n",
+                g + declarations(a).first() + "\n", g + declarations(d).first() + "\n",
+                g + declarations(e).first() + "\n", g + declarations(f).first() + "\n",
+                g + "com.davidrr.security.auth.coordination.DefaultTransactionalAuthentication | CLASS modifiers=17\n"))
+            assertThrows(AssertionError.class, () -> compareCoordinationAdditive(b,a,d,e,f,bad,candidate,"bad"));
+        assertThrows(AssertionError.class, () -> compareCoordinationAdditive(b,a,d,e,f,null,candidate,"null"));
+        assertThrows(AssertionError.class, () -> compareIssuanceAdditive(b,a,d,e,f,candidate,"old strict form"));
+        for (String line : declarations(candidate)) {
+            assertThrows(AssertionError.class, () -> compareCoordinationAdditive(b,a,d,e,f,g,candidate.replace(line+"\n", ""),"missing"));
+            assertThrows(AssertionError.class, () -> compareCoordinationAdditive(b,a,d,e,f,g,candidate.replace(line+"\n", line+" changed\n"),"changed"));
+        }
+        assertThrows(AssertionError.class, () -> compareCoordinationAdditive(b,a,d,e,f,g,candidate+"fixture.Extra | CLASS modifiers=1\n","extra"));
     }
 
     private static void compareIssuanceAdditive(String baseline, String additions, String bearer,

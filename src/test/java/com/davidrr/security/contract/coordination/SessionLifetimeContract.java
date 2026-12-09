@@ -1,0 +1,100 @@
+package com.davidrr.security.contract.coordination;
+
+import com.davidrr.security.account.SecurityIdentity;
+import com.davidrr.security.auth.transaction.*;
+import com.davidrr.security.auth.transaction.extension.*;
+import java.time.Instant;
+import java.util.Map;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Declarative bounded-store TCK entry points. NO adapter or runner is supplied in 04C-I, so these
+ * scenarios are not claimed as executed. Later fixture integration must additionally cover evidence
+ * atomicity, UNKNOWN durable/non-durable, publication/lock/sign/ACK expiry, concurrency and legacy
+ * writer bypass (L01-L06/V11). A passing in-memory implementation never certifies a real backend.
+ * Each method requires a fresh fixture with an admitted account and a live, non-expiring test budget.
+ */
+public final class SessionLifetimeContract {
+    private SessionLifetimeContract() {}
+
+    /** Independent committed observer, not the transaction's pending in-memory values. */
+    public interface Fixture {
+        AuthUnitOfWork units();
+        AccountIssueStatePort accounts();
+        AtomicRefreshSessionStore store();
+        BoundedRefreshSessionStore bounded();
+        AuthOperationBudget budget();
+        SecurityIdentity identity();
+        Observation observe();
+    }
+    public record Observation(Map<RefreshDigest, RefreshTokenView> tokens,
+                              Map<SessionId, SessionLifetimeView> lifetimes) {
+        public Observation { tokens = Map.copyOf(tokens); lifetimes = Map.copyOf(lifetimes); }
+    }
+
+    public static void creationAndRotationPreserveLifetime(Fixture f) {
+        Instant start = Instant.parse("2030-01-01T00:00:00Z"), absolute = start.plusSeconds(100);
+        SessionId id = f.units().committed(f.budget(), tx -> f.bounded().createBounded(tx,
+                f.accounts().acquire(tx, f.identity()), new NewRefreshSession(digest(1), start, start.plusSeconds(60)), absolute));
+        Observation initial = f.observe();
+        var expected = new SessionLifetimeView(new RefreshOwner(f.identity(), id), start, absolute);
+        assertEquals(expected, initial.lifetimes().get(id), "[L01] lifetime committed with token");
+        assertEquals(expected.owner(), initial.tokens().get(digest(1)).owner());
+        for (int n = 1; n <= 3; n++) {
+            final int current = n;
+            f.units().committed(f.budget(), tx -> {
+                var lease = f.accounts().acquire(tx, f.identity());
+                var token = f.store().inspect(tx, lease, digest(current)).orElseThrow();
+                var lifetime = f.bounded().inspectLifetime(tx, lease, digest(current)).orElseThrow();
+                assertEquals(expected, lifetime, "[L02/L05] same session/start/absolute");
+                assertEquals(token.owner(), lifetime.owner());
+                Instant now = start.plusSeconds(current * 10L);
+                assertEquals(ConsumeResult.ROTATED, f.bounded().consumeAndCreateBounded(tx, lease,
+                        new RotationCommand(digest(current), digest(current + 1), now, absolute)));
+                return null;
+            });
+            Observation committed = f.observe();
+            assertEquals(expected, committed.lifetimes().get(id));
+            assertEquals(expected.owner(), committed.tokens().get(digest(n + 1)).owner());
+            assertEquals(absolute, committed.tokens().get(digest(n + 1)).expiresAt());
+        }
+    }
+
+    public static void extensionFailsAndEqualityDoesNotConsume(Fixture f) {
+        Instant start = Instant.parse("2030-01-01T00:00:00Z"), absolute = start.plusSeconds(60);
+        f.units().committed(f.budget(), tx -> f.bounded().createBounded(tx,
+                f.accounts().acquire(tx, f.identity()), new NewRefreshSession(digest(1), start, absolute), absolute));
+        Observation before = f.observe();
+        var failure = assertThrows(AuthTransitionException.class, () -> f.units().committed(f.budget(), tx ->
+                f.bounded().consumeAndCreateBounded(tx, f.accounts().acquire(tx, f.identity()),
+                        new RotationCommand(digest(1), digest(2), start.plusSeconds(1), absolute.plusNanos(1)))));
+        assertEquals(AuthTransitionFailure.INTEGRITY_FAILURE, failure.failure());
+        assertEquals(before, f.observe(), "[L05] no clipping or partial write");
+        f.units().committed(f.budget(), tx -> {
+            var lease = f.accounts().acquire(tx, f.identity());
+            // RotationCommand requires now < successorExpiry. At/after maximum every well-formed
+            // command necessarily exceeds the cap: the expired-session NOT_CURRENT takes priority.
+            for (Instant now : new Instant[] {absolute, absolute.plusNanos(1)})
+                assertEquals(ConsumeResult.NOT_CURRENT, f.bounded().consumeAndCreateBounded(tx, lease,
+                        new RotationCommand(digest(1), digest(2), now, now.plusSeconds(1))), "[L03] no consume at/after cap");
+            assertEquals(before.lifetimes().values().iterator().next(),
+                    f.bounded().inspectLifetime(tx, lease, digest(1)).orElseThrow());
+            assertTrue(f.bounded().inspectLifetime(tx, lease, digest(99)).isEmpty());
+            return null;
+        });
+        assertEquals(before, f.observe());
+    }
+
+    public static void rollbackIncludesLifetimeAndToken(Fixture f) {
+        Observation before = f.observe();
+        Instant start = Instant.parse("2030-01-01T00:00:00Z");
+        assertThrows(Abort.class, () -> f.units().committed(f.budget(), tx -> {
+            f.bounded().createBounded(tx, f.accounts().acquire(tx, f.identity()),
+                    new NewRefreshSession(digest(1), start, start.plusSeconds(10)), start.plusSeconds(100));
+            throw new Abort();
+        }));
+        assertEquals(before, f.observe(), "[L04] no orphan lifetime/token after rollback");
+    }
+
+    private static RefreshDigest digest(int n) { return new RefreshDigest(String.format("%064x", n)); }
+    private static final class Abort extends RuntimeException {}
+}
