@@ -1,0 +1,215 @@
+# SEC-001-04C-I reviewed public/protected API additions; JDK 17
+# Baseline SHA-256 8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22
+# Proposed inventory: compiled Java 17 declarations checked against authorized 04C-I signatures; independent review pending.
+com.davidrr.security.auth.coordination.AuthenticationEvidence | CLASS modifiers=1537
+com.davidrr.security.auth.coordination.AuthenticationEvidence | JAVAP public abstract void append(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.coordination.AuthenticationEvidence$Event); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event;)V
+com.davidrr.security.auth.coordination.AuthenticationEvidence | JAVAP public interface com.davidrr.security.auth.coordination.AuthenticationEvidence
+com.davidrr.security.auth.coordination.AuthenticationEvidence | METHOD append (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event;)V modifiers=1025
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | CLASS modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | ENUM_ORDER [LOGIN_PREPARED, REFRESH_PREPARED, REPLAY_ACCOUNT]
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | FIELD LOGIN_PREPARED Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | FIELD REFRESH_PREPARED Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | FIELD REPLAY_ACCOUNT Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | JAVAP public final class com.davidrr.security.auth.coordination.AuthenticationEvidence$Event extends java.lang.Enum<com.davidrr.security.auth.coordination.AuthenticationEvidence$Event>
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationEvidence$Event valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event;
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationEvidence$Event[] values(); | descriptor: ()[Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event;
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationEvidence$Event LOGIN_PREPARED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event;
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationEvidence$Event REFRESH_PREPARED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event;
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationEvidence$Event REPLAY_ACCOUNT; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event;
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event; modifiers=9
+com.davidrr.security.auth.coordination.AuthenticationEvidence$Event | METHOD values ()[Lcom/davidrr/security/auth/coordination/AuthenticationEvidence$Event; modifiers=9
+com.davidrr.security.auth.coordination.AuthenticationObserver | CLASS modifiers=1537
+com.davidrr.security.auth.coordination.AuthenticationObserver | JAVAP public abstract void completed(com.davidrr.security.auth.coordination.AuthenticationOutcome$Status, java.time.Duration); | descriptor: (Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;Ljava/time/Duration;)V
+com.davidrr.security.auth.coordination.AuthenticationObserver | JAVAP public interface com.davidrr.security.auth.coordination.AuthenticationObserver
+com.davidrr.security.auth.coordination.AuthenticationObserver | METHOD completed (Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;Ljava/time/Duration;)V modifiers=1025
+com.davidrr.security.auth.coordination.AuthenticationOutcome | CLASS modifiers=17
+com.davidrr.security.auth.coordination.AuthenticationOutcome | JAVAP public com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason reason(); | descriptor: ()Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome | JAVAP public com.davidrr.security.auth.coordination.AuthenticationOutcome$Status status(); | descriptor: ()Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome | JAVAP public final class com.davidrr.security.auth.coordination.AuthenticationOutcome
+com.davidrr.security.auth.coordination.AuthenticationOutcome | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.coordination.AuthenticationOutcome | JAVAP public java.util.Optional<com.davidrr.security.auth.coordination.AuthorizedCredentials> credentials(); | descriptor: ()Ljava/util/Optional;
+com.davidrr.security.auth.coordination.AuthenticationOutcome | METHOD credentials ()Ljava/util/Optional; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationOutcome | METHOD reason ()Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationOutcome | METHOD status ()Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationOutcome | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | CLASS modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | ENUM_ORDER [NONE, CREDENTIALS_REJECTED, REFRESH_INVALID, REFRESH_EXPIRED, REFRESH_REVOKED, REFRESH_REUSED, ACCOUNT_STATE_REJECTED, BUDGET_EXHAUSTED, DEPENDENCY_UNAVAILABLE, INVALID_CAPABILITY, INCOMPATIBLE_TRANSACTION, INTEGRITY_FAILURE, KEY_UNAVAILABLE, SIGNING_FAILURE, INVALID_TIME, TOKEN_EXPIRED, UNEXPECTED]
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD ACCOUNT_STATE_REJECTED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD BUDGET_EXHAUSTED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD CREDENTIALS_REJECTED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD DEPENDENCY_UNAVAILABLE Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD INCOMPATIBLE_TRANSACTION Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD INTEGRITY_FAILURE Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD INVALID_CAPABILITY Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD INVALID_TIME Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD KEY_UNAVAILABLE Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD NONE Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD REFRESH_EXPIRED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD REFRESH_INVALID Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD REFRESH_REUSED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD REFRESH_REVOKED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD SIGNING_FAILURE Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD TOKEN_EXPIRED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | FIELD UNEXPECTED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public final class com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason extends java.lang.Enum<com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason>
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason[] values(); | descriptor: ()[Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason ACCOUNT_STATE_REJECTED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason BUDGET_EXHAUSTED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason CREDENTIALS_REJECTED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason DEPENDENCY_UNAVAILABLE; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason INCOMPATIBLE_TRANSACTION; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason INTEGRITY_FAILURE; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason INVALID_CAPABILITY; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason INVALID_TIME; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason KEY_UNAVAILABLE; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason NONE; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason REFRESH_EXPIRED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason REFRESH_INVALID; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason REFRESH_REUSED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason REFRESH_REVOKED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason SIGNING_FAILURE; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason TOKEN_EXPIRED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason UNEXPECTED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=9
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Reason | METHOD values ()[Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Reason; modifiers=9
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | CLASS modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | ENUM_ORDER [AUTHORIZED, DENIED_NO_WRITES, DENIED_EFFECTS_CONFIRMED, ROLLBACK_CONFIRMED, COMMIT_UNKNOWN, FAILED_BEFORE_COMMIT, FAILED_AFTER_COMMIT, PREPARED_EXPIRED_AFTER_COMMIT]
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD AUTHORIZED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD COMMIT_UNKNOWN Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD DENIED_EFFECTS_CONFIRMED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD DENIED_NO_WRITES Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD FAILED_AFTER_COMMIT Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD FAILED_BEFORE_COMMIT Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD PREPARED_EXPIRED_AFTER_COMMIT Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | FIELD ROLLBACK_CONFIRMED Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public final class com.davidrr.security.auth.coordination.AuthenticationOutcome$Status extends java.lang.Enum<com.davidrr.security.auth.coordination.AuthenticationOutcome$Status>
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationOutcome$Status valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationOutcome$Status[] values(); | descriptor: ()[Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status AUTHORIZED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status COMMIT_UNKNOWN; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status DENIED_EFFECTS_CONFIRMED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status DENIED_NO_WRITES; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status FAILED_AFTER_COMMIT; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status FAILED_BEFORE_COMMIT; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status PREPARED_EXPIRED_AFTER_COMMIT; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationOutcome$Status ROLLBACK_CONFIRMED; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status;
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=9
+com.davidrr.security.auth.coordination.AuthenticationOutcome$Status | METHOD values ()[Lcom/davidrr/security/auth/coordination/AuthenticationOutcome$Status; modifiers=9
+com.davidrr.security.auth.coordination.AuthenticationPolicy | CLASS modifiers=17
+com.davidrr.security.auth.coordination.AuthenticationPolicy | CTOR (Ljava/lang/String;Ljava/time/Duration;Ljava/time/Duration;Ljava/time/Duration;Ljava/time/Duration;Ljava/time/Duration;Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy;)V modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy replayPolicy(); | descriptor: ()Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public com.davidrr.security.auth.coordination.AuthenticationPolicy(java.lang.String, java.time.Duration, java.time.Duration, java.time.Duration, java.time.Duration, java.time.Duration, com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy); | descriptor: (Ljava/lang/String;Ljava/time/Duration;Ljava/time/Duration;Ljava/time/Duration;Ljava/time/Duration;Ljava/time/Duration;Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy;)V
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public final class com.davidrr.security.auth.coordination.AuthenticationPolicy extends java.lang.Record
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public java.time.Duration operationTimeout(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public java.time.Duration publicationMargin(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public java.time.Duration refreshTtl(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public java.time.Duration replayWindow(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | JAVAP public java.time.Duration sessionMaxLifetime(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD operationTimeout ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD publicationMargin ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD refreshTtl ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD replayPolicy ()Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD replayWindow ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD sessionMaxLifetime ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.coordination.AuthenticationPolicy | RECORD 0 securityContextId java.lang.String
+com.davidrr.security.auth.coordination.AuthenticationPolicy | RECORD 1 operationTimeout java.time.Duration
+com.davidrr.security.auth.coordination.AuthenticationPolicy | RECORD 2 refreshTtl java.time.Duration
+com.davidrr.security.auth.coordination.AuthenticationPolicy | RECORD 3 sessionMaxLifetime java.time.Duration
+com.davidrr.security.auth.coordination.AuthenticationPolicy | RECORD 4 replayWindow java.time.Duration
+com.davidrr.security.auth.coordination.AuthenticationPolicy | RECORD 5 publicationMargin java.time.Duration
+com.davidrr.security.auth.coordination.AuthenticationPolicy | RECORD 6 replayPolicy com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | CLASS modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | ENUM_ORDER [ACCOUNT]
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | FIELD ACCOUNT Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy; modifiers=16409
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | JAVAP public final class com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy extends java.lang.Enum<com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy>
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy;
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | JAVAP public static com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy[] values(); | descriptor: ()[Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy;
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | JAVAP public static final com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy ACCOUNT; | descriptor: Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy;
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy; modifiers=9
+com.davidrr.security.auth.coordination.AuthenticationPolicy$ReplayPolicy | METHOD values ()[Lcom/davidrr/security/auth/coordination/AuthenticationPolicy$ReplayPolicy; modifiers=9
+com.davidrr.security.auth.coordination.AuthorizedCredentials | CLASS modifiers=17
+com.davidrr.security.auth.coordination.AuthorizedCredentials | JAVAP public final class com.davidrr.security.auth.coordination.AuthorizedCredentials implements java.lang.AutoCloseable
+com.davidrr.security.auth.coordination.AuthorizedCredentials | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.coordination.AuthorizedCredentials | JAVAP public synchronized char[] refreshToken(); | descriptor: ()[C
+com.davidrr.security.auth.coordination.AuthorizedCredentials | JAVAP public synchronized java.lang.String accessToken(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.coordination.AuthorizedCredentials | JAVAP public synchronized java.time.Instant accessExpiresAt(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.auth.coordination.AuthorizedCredentials | JAVAP public synchronized java.time.Instant refreshExpiresAt(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.auth.coordination.AuthorizedCredentials | JAVAP public synchronized void close(); | descriptor: ()V
+com.davidrr.security.auth.coordination.AuthorizedCredentials | METHOD accessExpiresAt ()Ljava/time/Instant; modifiers=33
+com.davidrr.security.auth.coordination.AuthorizedCredentials | METHOD accessToken ()Ljava/lang/String; modifiers=33
+com.davidrr.security.auth.coordination.AuthorizedCredentials | METHOD close ()V modifiers=33
+com.davidrr.security.auth.coordination.AuthorizedCredentials | METHOD refreshExpiresAt ()Ljava/time/Instant; modifiers=33
+com.davidrr.security.auth.coordination.AuthorizedCredentials | METHOD refreshToken ()[C modifiers=33
+com.davidrr.security.auth.coordination.AuthorizedCredentials | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.coordination.LoginCredentialVerifier | CLASS modifiers=1537
+com.davidrr.security.auth.coordination.LoginCredentialVerifier | JAVAP public abstract com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt verify(C, com.davidrr.security.auth.transaction.AuthOperationBudget); | descriptor: (Ljava/lang/Object;Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/coordination/LoginCredentialVerifier$Attempt;
+com.davidrr.security.auth.coordination.LoginCredentialVerifier | JAVAP public interface com.davidrr.security.auth.coordination.LoginCredentialVerifier<C>
+com.davidrr.security.auth.coordination.LoginCredentialVerifier | METHOD verify (Ljava/lang/Object;Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/coordination/LoginCredentialVerifier$Attempt; modifiers=1025
+com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt | CLASS modifiers=1545
+com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt | JAVAP public abstract com.davidrr.security.auth.transaction.CredentialIssueProof proof(); | descriptor: ()Lcom/davidrr/security/auth/transaction/CredentialIssueProof;
+com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt | JAVAP public abstract void close(); | descriptor: ()V
+com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt | JAVAP public interface com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt extends java.lang.AutoCloseable
+com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt | METHOD close ()V modifiers=1025
+com.davidrr.security.auth.coordination.LoginCredentialVerifier$Attempt | METHOD proof ()Lcom/davidrr/security/auth/transaction/CredentialIssueProof; modifiers=1025
+com.davidrr.security.auth.coordination.RefreshSecrets | CLASS modifiers=1537
+com.davidrr.security.auth.coordination.RefreshSecrets | JAVAP public abstract com.davidrr.security.auth.coordination.RefreshSecrets$Secret generate(com.davidrr.security.auth.transaction.AuthOperationBudget); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/coordination/RefreshSecrets$Secret;
+com.davidrr.security.auth.coordination.RefreshSecrets | JAVAP public abstract com.davidrr.security.auth.transaction.RefreshDigest digest(char[], com.davidrr.security.auth.transaction.AuthOperationBudget); | descriptor: ([CLcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/transaction/RefreshDigest;
+com.davidrr.security.auth.coordination.RefreshSecrets | JAVAP public interface com.davidrr.security.auth.coordination.RefreshSecrets
+com.davidrr.security.auth.coordination.RefreshSecrets | METHOD digest ([CLcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/transaction/RefreshDigest; modifiers=1025
+com.davidrr.security.auth.coordination.RefreshSecrets | METHOD generate (Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/coordination/RefreshSecrets$Secret; modifiers=1025
+com.davidrr.security.auth.coordination.RefreshSecrets$Secret | CLASS modifiers=1545
+com.davidrr.security.auth.coordination.RefreshSecrets$Secret | JAVAP public abstract char[] copy(); | descriptor: ()[C
+com.davidrr.security.auth.coordination.RefreshSecrets$Secret | JAVAP public abstract void close(); | descriptor: ()V
+com.davidrr.security.auth.coordination.RefreshSecrets$Secret | JAVAP public interface com.davidrr.security.auth.coordination.RefreshSecrets$Secret extends java.lang.AutoCloseable
+com.davidrr.security.auth.coordination.RefreshSecrets$Secret | METHOD close ()V modifiers=1025
+com.davidrr.security.auth.coordination.RefreshSecrets$Secret | METHOD copy ()[C modifiers=1025
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | CLASS modifiers=17
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | CTOR (Ljava/lang/String;Ljava/security/SecureRandom;)V modifiers=1
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | JAVAP public com.davidrr.security.auth.coordination.RefreshSecrets$Secret generate(com.davidrr.security.auth.transaction.AuthOperationBudget); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/coordination/RefreshSecrets$Secret;
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | JAVAP public com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets(java.lang.String, java.security.SecureRandom); | descriptor: (Ljava/lang/String;Ljava/security/SecureRandom;)V
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | JAVAP public com.davidrr.security.auth.transaction.RefreshDigest digest(char[], com.davidrr.security.auth.transaction.AuthOperationBudget); | descriptor: ([CLcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/transaction/RefreshDigest;
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | JAVAP public final class com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets implements com.davidrr.security.auth.coordination.RefreshSecrets
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | METHOD digest ([CLcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/transaction/RefreshDigest; modifiers=1
+com.davidrr.security.auth.coordination.SecureRandomRefreshSecrets | METHOD generate (Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/auth/coordination/RefreshSecrets$Secret; modifiers=1
+com.davidrr.security.auth.coordination.TransactionalAuthentication | CLASS modifiers=1537
+com.davidrr.security.auth.coordination.TransactionalAuthentication | JAVAP public abstract com.davidrr.security.auth.coordination.AuthenticationOutcome login(C); | descriptor: (Ljava/lang/Object;)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome;
+com.davidrr.security.auth.coordination.TransactionalAuthentication | JAVAP public abstract com.davidrr.security.auth.coordination.AuthenticationOutcome refresh(char[]); | descriptor: ([C)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome;
+com.davidrr.security.auth.coordination.TransactionalAuthentication | JAVAP public interface com.davidrr.security.auth.coordination.TransactionalAuthentication<C>
+com.davidrr.security.auth.coordination.TransactionalAuthentication | METHOD login (Ljava/lang/Object;)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome; modifiers=1025
+com.davidrr.security.auth.coordination.TransactionalAuthentication | METHOD refresh ([C)Lcom/davidrr/security/auth/coordination/AuthenticationOutcome; modifiers=1025
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | CLASS modifiers=1537
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | JAVAP public abstract com.davidrr.security.auth.transaction.ConsumeResult consumeAndCreateBounded(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.RotationCommand); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RotationCommand;)Lcom/davidrr/security/auth/transaction/ConsumeResult;
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | JAVAP public abstract com.davidrr.security.auth.transaction.SessionId createBounded(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.NewRefreshSession, java.time.Instant); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/NewRefreshSession;Ljava/time/Instant;)Lcom/davidrr/security/auth/transaction/SessionId;
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | JAVAP public abstract java.util.Optional<com.davidrr.security.auth.transaction.extension.SessionLifetimeView> inspectLifetime(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.transaction.RefreshDigest); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Ljava/util/Optional;
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | JAVAP public interface com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | METHOD consumeAndCreateBounded (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RotationCommand;)Lcom/davidrr/security/auth/transaction/ConsumeResult; modifiers=1025
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | METHOD createBounded (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/NewRefreshSession;Ljava/time/Instant;)Lcom/davidrr/security/auth/transaction/SessionId; modifiers=1025
+com.davidrr.security.auth.transaction.extension.BoundedRefreshSessionStore | METHOD inspectLifetime (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/transaction/RefreshDigest;)Ljava/util/Optional; modifiers=1025
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | CLASS modifiers=17
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | CTOR (Lcom/davidrr/security/auth/transaction/RefreshOwner;Ljava/time/Instant;Ljava/time/Instant;)V modifiers=1
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public com.davidrr.security.auth.transaction.RefreshOwner owner(); | descriptor: ()Lcom/davidrr/security/auth/transaction/RefreshOwner;
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public com.davidrr.security.auth.transaction.extension.SessionLifetimeView(com.davidrr.security.auth.transaction.RefreshOwner, java.time.Instant, java.time.Instant); | descriptor: (Lcom/davidrr/security/auth/transaction/RefreshOwner;Ljava/time/Instant;Ljava/time/Instant;)V
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public final class com.davidrr.security.auth.transaction.extension.SessionLifetimeView extends java.lang.Record
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public java.time.Instant absoluteExpiresAt(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | JAVAP public java.time.Instant startedAt(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | METHOD absoluteExpiresAt ()Ljava/time/Instant; modifiers=1
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | METHOD owner ()Lcom/davidrr/security/auth/transaction/RefreshOwner; modifiers=1
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | METHOD startedAt ()Ljava/time/Instant; modifiers=1
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | RECORD 0 owner com.davidrr.security.auth.transaction.RefreshOwner
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | RECORD 1 startedAt java.time.Instant
+com.davidrr.security.auth.transaction.extension.SessionLifetimeView | RECORD 2 absoluteExpiresAt java.time.Instant
