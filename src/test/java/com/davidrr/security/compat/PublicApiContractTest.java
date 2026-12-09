@@ -44,9 +44,9 @@ public class PublicApiContractTest {
             "AccessTokenIssuePolicy", "PreparedAccessToken", "AccessSigningKeySource", "SigningMaterial",
             "AccessTokenIssueFailure", "AccessTokenIssueException")
             .map(n -> "com.davidrr.security.jwt.issuance." + n).collect(java.util.stream.Collectors.toUnmodifiableSet());
-    // 04C-I only: no DefaultTransactionalAuthentication or public budget/classifier helper.
+    // Cumulative E04C through III: complete facade, no public budget/classifier helper.
     private static final Set<String> APPROVED_COORDINATION_TYPES = Stream.concat(
-            Stream.of("TransactionalAuthentication", "LoginCredentialVerifier", "LoginCredentialVerifier$Attempt",
+            Stream.of("DefaultTransactionalAuthentication", "TransactionalAuthentication", "LoginCredentialVerifier", "LoginCredentialVerifier$Attempt",
                     "AuthenticationPolicy", "AuthenticationPolicy$ReplayPolicy", "RefreshSecrets", "RefreshSecrets$Secret",
                     "SecureRandomRefreshSecrets", "AuthenticationEvidence", "AuthenticationEvidence$Event",
                     "AuthenticationObserver", "AuthenticationOutcome", "AuthenticationOutcome$Status",
@@ -442,7 +442,7 @@ public class PublicApiContractTest {
         Set<String> owners = e.stream().map(line -> line.substring(0, line.indexOf(" | ")))
                 .collect(java.util.stream.Collectors.toSet());
         if (!owners.equals(APPROVED_COORDINATION_TYPES))
-            throw new AssertionError("Coordination owners differ from approved 04C-I types");
+            throw new AssertionError("Coordination owners differ from approved E04C types");
         for (String owner : owners) if (previous.stream().anyMatch(line -> line.startsWith(owner + " | ")))
             throw new AssertionError("Coordination addition to previous owner");
         SortedSet<String> remainder = new TreeSet<>(declarations(candidate));
@@ -465,7 +465,7 @@ public class PublicApiContractTest {
                 g + declarations(g).first() + "\n", g + declarations(b).first() + "\n",
                 g + declarations(a).first() + "\n", g + declarations(d).first() + "\n",
                 g + declarations(e).first() + "\n", g + declarations(f).first() + "\n",
-                g + "com.davidrr.security.auth.coordination.DefaultTransactionalAuthentication | CLASS modifiers=17\n"))
+                g + "com.davidrr.security.auth.coordination.RefreshClassifier | CLASS modifiers=17\n"))
             assertThrows(AssertionError.class, () -> compareCoordinationAdditive(b,a,d,e,f,bad,candidate,"bad"));
         assertThrows(AssertionError.class, () -> compareCoordinationAdditive(b,a,d,e,f,null,candidate,"null"));
         assertThrows(AssertionError.class, () -> compareIssuanceAdditive(b,a,d,e,f,candidate,"old strict form"));

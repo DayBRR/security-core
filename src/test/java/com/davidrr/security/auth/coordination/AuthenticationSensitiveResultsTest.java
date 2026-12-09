@@ -15,6 +15,25 @@ import static com.davidrr.security.contract.coordination.CoordinatorFixture.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AuthenticationSensitiveResultsTest {
+    @Test void refreshPendingIsDestroyedForAllDestinationsAndCallerRemainsIntact() {
+        for(CommitMode mode:CommitMode.values()) try(var f=fixtureA()) {
+            AtomicReference<char[]> pendingBuffer=new AtomicReference<>();
+            AtomicReference<Object> pending=new AtomicReference<>(); AtomicBoolean capture=new AtomicBoolean();
+            var raw=f.units();
+            wire(f,new AuthUnitOfWork() {
+                public <T> T committed(AuthOperationBudget budget,Function<AuthTransaction,T> callback) {
+                    return raw.committed(budget,tx->{ T result=callback.apply(tx); if(capture.get()) { pending.set(result); pendingBuffer.set((char[])field(result,"refresh")); } return result; });
+                }
+            });
+            char[] original=CoordinatorReplayContract.login(f), backup=original.clone();
+            try {
+                capture.set(true); f.commitMode(mode); var result=f.refresh(original);
+                assertArrayEquals(backup,original); assertNotNull(pendingBuffer.get());
+                assertArrayEquals(new char[43],pendingBuffer.get(),"[C25] refresh pending buffer survived");
+                assertNull(field(pending.get(),"access")); result.credentials().ifPresent(AuthorizedCredentials::close);
+            } finally { Arrays.fill(original,'\0'); Arrays.fill(backup,'\0'); }
+        }
+    }
     private static Object field(Object owner, String name) {
         try { var field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner); }
         catch (ReflectiveOperationException failure) { throw new AssertionError("Missing private ownership field"); }

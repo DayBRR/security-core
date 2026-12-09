@@ -20,7 +20,7 @@ import java.util.function.*;
  * private proofs of ReferenceTransactionFixture. Its real registry controls every exposed proof.
  * One immutable committed aggregate includes lifetime AND evidence, with copy-on-commit rollback.
  * The global test lock is stronger than account order, not proof of backend scalability/isolation.
- * Rotation/replay are intentionally unavailable in this LOGIN fixture; no III implementation.
+ * Rotation and replay share the same copy-on-commit aggregate; no backend certification.
  */
 public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<C> {
     public record Configuration(String context, String namespace, String subject, String scheme,
@@ -48,7 +48,24 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
     private Function<C, AuthenticationOutcome> driver;
     private Proof captured;
     private Attempt attempt;
-    private volatile boolean ambientActive, unitActive, returned;
+    private volatile boolean ambientActive;
+    private final AtomicInteger activeUnits = new AtomicInteger();
+    private final AtomicLong operationIds = new AtomicLong();
+    private final ThreadLocal<OperationLog> operation = new ThreadLocal<>();
+    private final Map<Long, OperationLog> operations = new java.util.concurrent.ConcurrentHashMap<>();
+    private Function<char[], AuthenticationOutcome> refreshDriver;
+    public record Plan(CommitMode mode, Boundary failure, Consumer<Boundary> hook) {}
+    private final ThreadLocal<Plan> nextPlan = new ThreadLocal<>();
+    private final ThreadLocal<RuntimeException> afterAckFailure = new ThreadLocal<>();
+    public void nextOperation(CommitMode mode, Boundary failure, Consumer<Boundary> hook) { nextPlan.set(new Plan(mode, failure, hook)); }
+    private static final class OperationLog {
+        final long id; volatile boolean active, ack, durable, executing, refresh, classified; volatile int callbacks, publications;
+        volatile String destination = "NOT_STARTED";
+        final List<Boundary> boundaries = new java.util.concurrent.CopyOnWriteArrayList<>();
+        volatile Observation observation;
+        Plan plan;
+        OperationLog(long id) { this.id = id; }
+    }
     private final AtomicInteger callbacks = new AtomicInteger(), commits = new AtomicInteger(), returns = new AtomicInteger(),
             signatures = new AtomicInteger(), generates = new AtomicInteger(), closes = new AtomicInteger(), hits = new AtomicInteger();
     private final DeliveryLedger delivery = new DeliveryLedger();
@@ -80,7 +97,7 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
         verifier = this::verify;
         evidence = (tx, lease, event) -> {
             Lease l = lease(tx, lease); Tx t = tx(tx); point(Boundary.BEFORE_EVIDENCE);
-            if (event != AuthenticationEvidence.Event.LOGIN_PREPARED || !l.identity.equals(identity)) integrity();
+            if (event == null || !l.identity.equals(identity)) integrity();
             if (defect == Defect.EVIDENCE_NO_OP) { hits.incrementAndGet(); return; }
             t.data.evidence.add(event); point(Boundary.AFTER_EVIDENCE);
         };
@@ -101,7 +118,9 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
                 point(Boundary.AFTER_SIGN); return token;
             }
             @Override public PreparedAccessToken prepareRefresh(AuthTransaction tx, AccountIssueLease lease, RefreshDigest digest) {
-                throw new AssertionError("III refresh issuance reached");
+                PreparedAccessToken token = strict.prepareRefresh(tx, lease, digest); signatures.incrementAndGet();
+                if (defect == Defect.EARLY_PUBLICATION) { hits.incrementAndGet(); delivery.publish(token); }
+                point(Boundary.AFTER_SIGN); return token;
             }
         };
         SecureRandomRefreshSecrets concrete = new SecureRandomRefreshSecrets(config.context(), new SampleRandom());
@@ -241,6 +260,7 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
         @Override public void requireActive(AuthTransaction tx, AccountIssueLease lease) { lease(tx, lease); }
         @Override public AccountSecuritySnapshot requireCurrent(AuthTransaction input, AccountIssueLease handle) {
             Lease l = lease(input, handle); Account account = tx(input).data.accounts.get(l.identity);
+            classified();
             if (account == null || !account.admitted()) throw new AuthStateRejectedException();
             return new AccountSecuritySnapshot(l.identity, AdmissionState.ADMITTED, account.revision(), "synthetic-principal", Set.of("scope:fixture"));
         }
@@ -271,25 +291,31 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
     @Override public AuthUnitOfWork units() { return new AuthUnitOfWork() {
         @Override public <T> T committed(AuthOperationBudget budget, Function<AuthTransaction,T> callback) {
             if (AMBIENT.get() != null) throw error(AuthTransitionFailure.INCOMPATIBLE_TRANSACTION);
+            OperationLog existing = operation.get();
+            if (existing == null || !existing.executing) startOperation();
             budget.requireRemaining(); point(Boundary.POOL);
             Tx t = new Tx(budget); transactions.add(t); current.set(t); AMBIENT.set(t);
-            unitActive = true; returned = false; boolean persisted = false;
+            OperationLog log = operation.get();
+            if (log == null) log = startOperation();
+            CommitMode mode = log.plan.mode();
+            log.active = true; activeUnits.incrementAndGet(); boolean persisted = false;
             try {
-                callbacks.incrementAndGet(); T result = callback.apply(t);
+                callbacks.incrementAndGet(); log.callbacks++; T result = callback.apply(t);
                 budget.requireRemaining(); data(t); t.active = false;
                 point(Boundary.BEFORE_COMMIT); budget.requireRemaining();
                 if (mode == CommitMode.ROLLBACK) throw error(AuthTransitionFailure.ROLLBACK_CONFIRMED);
                 if (mode == CommitMode.UNKNOWN_NOT_DURABLE) throw error(AuthTransitionFailure.COMMIT_UNKNOWN);
-                durable = t.data.snapshot(); persisted = true; commits.incrementAndGet();
+                durable = t.data.snapshot(); log.observation = durable; log.durable = true; persisted = true; commits.incrementAndGet();
                 point(Boundary.AFTER_DURABLE_BEFORE_ACK);
                 if (mode == CommitMode.UNKNOWN_DURABLE) throw error(AuthTransitionFailure.COMMIT_UNKNOWN);
                 budget.requireRemaining();
                 // Post-ACK injected RuntimeExceptions are deferred to the next local Clock check,
                 // so a known ACK is never represented by a UoW exception suggesting UNKNOWN.
-                try { point(Boundary.AFTER_ACK); } catch (RuntimeException afterAck) { clockFailure = afterAck; }
-                returns.incrementAndGet(); returned = true; return result;
+                try { point(Boundary.AFTER_ACK); } catch (RuntimeException afterAck) { afterAckFailure.set(afterAck); }
+                returns.incrementAndGet(); log.ack = true; log.destination = "CONFIRMED"; return result;
             } catch (RuntimeException problem) {
-                if (persisted || mode == CommitMode.UNKNOWN_NOT_DURABLE) throw error(AuthTransitionFailure.COMMIT_UNKNOWN);
+                if (persisted || mode == CommitMode.UNKNOWN_NOT_DURABLE) { log.destination = "COMMIT_UNKNOWN"; throw error(AuthTransitionFailure.COMMIT_UNKNOWN); }
+                log.destination = "ROLLED_BACK";
                 throw problem;
             } finally {
                 t.active = false;
@@ -301,13 +327,14 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
                         }
                     }
                 }
-                unitActive = false; current.remove(); AMBIENT.remove(); if (t.locked) lock.unlock();
+                log.active = false; activeUnits.decrementAndGet(); current.remove(); AMBIENT.remove(); if (t.locked) lock.unlock();
             }
         }
     }; }
     private final class Store implements AtomicRefreshSessionStore {
         @Override public Optional<RefreshOwner> locateOwner(RefreshDigest digest, AuthOperationBudget budget) {
-            throw new AssertionError("III locate reached");
+            budget.requireRemaining(); RefreshTokenView token = durable.tokens().get(digest);
+            return token == null ? Optional.empty() : Optional.of(token.owner());
         }
         @Override public Optional<RefreshTokenView> inspect(AuthTransaction tx, AccountIssueLease handle, RefreshDigest digest) {
             Lease l = lease(tx, handle); RefreshTokenView token = tx(tx).data.tokens.get(digest);
@@ -315,8 +342,26 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
         }
         @Override public SessionId create(AuthTransaction tx, AccountIssueLease lease, NewRefreshSession input) { throw new AssertionError("Legacy create reached"); }
         @Override public ConsumeResult consumeAndCreate(AuthTransaction tx, AccountIssueLease lease, RotationCommand command) { throw new AssertionError("III consume reached"); }
-        @Override public boolean recordReplayOnce(AuthTransaction tx, AccountIssueLease lease, RefreshDigest digest, Instant now) { throw new AssertionError("III replay reached"); }
-        @Override public void revokeAll(AuthTransaction tx, AccountIssueLease lease, SessionCloseReason reason, Instant now) { throw new AssertionError("III revoke reached"); }
+        @Override public boolean recordReplayOnce(AuthTransaction tx, AccountIssueLease handle, RefreshDigest digest, Instant now) {
+            Lease l = lease(tx, handle); Data d = tx(tx).data; RefreshTokenView old = d.tokens.get(digest);
+            classified();
+            if (old == null || !old.owner().identity().equals(l.identity) || old.state() != RefreshTokenState.ROTATED) { integrity(); return false; }
+            point(Boundary.BEFORE_REPLAY);
+            if (old.replayRecorded()) return false;
+            if (defect == Defect.REPLAY_NO_DEDUP) hits.incrementAndGet();
+            else d.tokens.put(digest, new RefreshTokenView(old.owner(), old.revision(), old.state(), old.expiresAt(), old.rotatedAt(), old.closeReason(), old.sessionClosed(), true));
+            point(Boundary.AFTER_REPLAY); return true;
+        }
+        @Override public void revokeAll(AuthTransaction tx, AccountIssueLease handle, SessionCloseReason reason, Instant now) {
+            Lease l = lease(tx, handle); Data d = tx(tx).data; point(Boundary.BEFORE_REVOKE);
+            for (var entry : new ArrayList<>(d.tokens.entrySet())) {
+                RefreshTokenView old = entry.getValue(); if (!old.owner().identity().equals(l.identity)) continue;
+                boolean active = old.state() == RefreshTokenState.ACTIVE;
+                d.tokens.put(entry.getKey(), new RefreshTokenView(old.owner(), old.revision(), active ? RefreshTokenState.REVOKED : old.state(),
+                        old.expiresAt(), old.rotatedAt(), active ? Optional.of(reason) : old.closeReason(), true, old.replayRecorded()));
+            }
+            point(Boundary.AFTER_REVOKE);
+        }
         @Override public boolean revokeOwnedSession(AuthTransaction tx, AccountIssueLease lease, SessionId session, SessionCloseReason reason, Instant now) { throw new AssertionError("Revocation reached"); }
     }
     private final class Bounded implements BoundedRefreshSessionStore {
@@ -340,23 +385,50 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
             return Optional.ofNullable(lifetimeTransform.apply(lifetime));
         }
         @Override public ConsumeResult consumeAndCreateBounded(AuthTransaction tx, AccountIssueLease lease, RotationCommand command) {
-            throw new AssertionError("III bounded rotation reached");
+            Lease l = lease(tx, lease); Tx t = tx(tx); point(Boundary.BEFORE_ROTATE);
+            RefreshTokenView old = t.data.tokens.get(command.current());
+            Account account = t.data.accounts.get(l.identity);
+            if (old == null || !old.owner().identity().equals(l.identity) || !account.admitted()
+                    || !old.revision().equals(account.revision()) || old.state() != RefreshTokenState.ACTIVE
+                    || old.sessionClosed() || !command.now().isBefore(old.expiresAt())) return ConsumeResult.NOT_CURRENT;
+            SessionLifetimeView limit = t.data.lifetimes.get(old.owner().sessionId());
+            if (limit == null) integrity();
+            if (!command.now().isBefore(limit.absoluteExpiresAt())) return ConsumeResult.NOT_CURRENT;
+            if (command.now().isBefore(limit.startedAt()) || command.successorExpiresAt().isAfter(limit.absoluteExpiresAt())
+                    || t.data.tokens.containsKey(command.successor())) integrity();
+            t.data.tokens.put(command.current(), new RefreshTokenView(old.owner(), old.revision(), RefreshTokenState.ROTATED,
+                    old.expiresAt(), Optional.of(command.now()), Optional.empty(), false, false));
+            t.data.tokens.put(command.successor(), new RefreshTokenView(old.owner(), old.revision(), RefreshTokenState.ACTIVE,
+                    command.successorExpiresAt(), Optional.empty(), Optional.empty(), false, false));
+            if (defect == Defect.EXTEND_LIFETIME) {
+                hits.incrementAndGet(); t.data.lifetimes.put(old.owner().sessionId(), new SessionLifetimeView(old.owner(), limit.startedAt(), limit.absoluteExpiresAt().plusSeconds(1)));
+            }
+            point(Boundary.AFTER_ROTATE); return ConsumeResult.ROTATED;
         }
     }
     private final class DeliveryLedger {
         private final AtomicInteger early = new AtomicInteger(), delivered = new AtomicInteger();
         void publish(Object result) {
-            if (unitActive || !returned) { early.incrementAndGet(); throw new AssertionError("[C20] publication before ACK return"); }
+            OperationLog log = operation.get();
+            if (log == null || log.active || !log.ack) { early.incrementAndGet(); throw new AssertionError("[C20] publication before ACK return"); }
             if (!(result instanceof AuthenticationOutcome outcome) || outcome.status() != AuthenticationOutcome.Status.AUTHORIZED)
                 throw new AssertionError("[C26] only authorized complete pair may be delivered");
             var pair = outcome.credentials().orElseThrow(); pair.accessToken();
             char[] copy = pair.refreshToken();
-            try { if (copy.length != 43) throw new AssertionError("[C26] partial refresh"); delivered.incrementAndGet(); }
+            try { if (copy.length != 43) throw new AssertionError("[C26] partial refresh"); delivered.incrementAndGet(); log.publications++; }
             finally { Arrays.fill(copy, '\0'); }
         }
     }
     private void point(Boundary point) {
-        hook.accept(point); if (failure == point) throw error(AuthTransitionFailure.DEPENDENCY_UNAVAILABLE);
+        OperationLog log = operation.get(); if (log != null) log.boundaries.add(point);
+        Plan plan = log == null || (!log.executing && !log.active) ? new Plan(mode, failure, hook) : log.plan;
+        plan.hook().accept(point); if (plan.failure() == point) throw error(AuthTransitionFailure.DEPENDENCY_UNAVAILABLE);
+    }
+    // The first ACTIVE authority gate or replay write is reached only after Core classification.
+    // This observes existing port boundaries and adds no hook to production code.
+    private void classified() {
+        OperationLog log = operation.get();
+        if (log != null && log.refresh && !log.classified) { log.classified = true; point(Boundary.AFTER_CLASSIFY); }
     }
     private static AuthTransitionException error(AuthTransitionFailure failure) { return new AuthTransitionException(failure); }
     private static void invalid() { throw error(AuthTransitionFailure.INVALID_CAPABILITY); }
@@ -390,7 +462,11 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
     @Override public AccountIssueStatePort accounts() { return accounts; }
     @Override public AtomicRefreshSessionStore store() { return store; }
     @Override public BoundedRefreshSessionStore bounded() { return bounded; }
-    @Override public AccountRevisionWriter revisions() { return (tx, lease, cause) -> { throw new AssertionError("Revision write reached in login"); }; }
+    @Override public AccountRevisionWriter revisions() { return (tx, handle, cause) -> {
+        Lease l = lease(tx, handle); Data d = tx(tx).data; point(Boundary.BEFORE_REVISION);
+        Account old = d.accounts.get(l.identity); SecurityRevision next = nextRevision();
+        d.accounts.put(l.identity, new Account(next, old.admitted(), old.material())); point(Boundary.AFTER_REVISION); return next;
+    }; }
     @Override public AccessTokenIssuer issuer() { return issuer; }
     @Override public RefreshSecrets secrets() { return secrets; }
     @Override public AuthenticationEvidence evidence() { return evidence; }
@@ -398,7 +474,7 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
     @Override public Clock clock() { return new Clock() {
         @Override public ZoneId getZone() { return ZoneOffset.UTC; }
         @Override public Clock withZone(ZoneId zone) { return this; }
-        @Override public Instant instant() { if (clockFailure != null) throw clockFailure; return wall; }
+        @Override public Instant instant() { if (afterAckFailure.get() != null) throw afterAckFailure.get(); if (clockFailure != null) throw clockFailure; return wall; }
     }; }
     @Override public LongSupplier nanos() { return ticks::get; }
     @Override public AuthOperationBudget directBudget() { return new AuthOperationBudget() {
@@ -406,7 +482,21 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
         @Override public void requireRemaining() {}
     }; }
     @Override public void driver(Function<C, AuthenticationOutcome> login) { driver = Objects.requireNonNull(login); }
-    @Override public AuthenticationOutcome login(C credentials) { return Objects.requireNonNull(driver).apply(credentials); }
+    private OperationLog startOperation() {
+        afterAckFailure.remove();
+        OperationLog log = new OperationLog(operationIds.incrementAndGet());
+        Plan selected = nextPlan.get(); nextPlan.remove();
+        log.plan = selected == null ? new Plan(mode, failure, hook) : selected;
+        operations.put(log.id, log); operation.set(log); return log;
+    }
+    @Override public AuthenticationOutcome login(C credentials) { OperationLog log=startOperation(); log.executing=true; try { return Objects.requireNonNull(driver).apply(credentials); } finally { log.executing=false; } }
+    @Override public void refreshDriver(Function<char[], AuthenticationOutcome> driver) { refreshDriver = Objects.requireNonNull(driver); }
+    @Override public AuthenticationOutcome refresh(char[] presented) { OperationLog log=startOperation(); log.executing=true; log.refresh=true; try { return Objects.requireNonNull(refreshDriver).apply(presented); } finally { log.executing=false; } }
+    @Override public long operationId() { return operation.get().id; }
+    @Override public List<OperationObservation> operationObservations() {
+        return operations.values().stream().sorted(Comparator.comparingLong(l -> l.id)).map(l ->
+            new OperationObservation(l.id, l.ack, l.durable, l.callbacks, l.publications, l.destination, List.copyOf(l.boundaries), l.observation)).toList();
+    }
     @Override public Observation observe() { return durable; }
     @Override public Counts counts() { return new Counts(callbacks.get(), commits.get(), returns.get(), signatures.get(), generates.get(),
             closes.get(), delivery.early.get(), delivery.delivered.get(), hits.get()); }
@@ -432,7 +522,7 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
     }
     @Override public void defect(Defect defect) { this.defect = defect; }
     @Override public void close() {
-        if (unitActive || ambientActive || lock.isLocked()) throw new IllegalStateException("Fixture still active");
+        if (activeUnits.get() != 0 || ambientActive || lock.isLocked()) throw new IllegalStateException("Fixture still active");
         synchronized (proofLock) { registry.clear(); }
         transactions.clear(); leases.clear(); driver = null; hook = p -> {}; keys.clear();
     }

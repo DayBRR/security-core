@@ -14,6 +14,51 @@ import static com.davidrr.security.auth.coordination.TransactionalLoginTest.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AuthenticationTimeTest {
+    @Test void refreshPublicationMarginExactEqualityAndClockFailuresAfterAck() {
+        for (long delta : new long[] {-1,0,1}) try(var f=wire(fixtureB())) {
+            char[] original=CoordinatorReplayContract.login(f);
+            Instant start=f.clock().instant();
+            f.hook(p -> { if(p==Boundary.AFTER_ACK) f.time(start.plusSeconds(44).plusNanos(delta)); });
+            try {
+                var result=f.refresh(original);
+                assertEquals(delta<0 ? AuthenticationOutcome.Status.AUTHORIZED : AuthenticationOutcome.Status.PREPARED_EXPIRED_AFTER_COMMIT,result.status());
+                result.credentials().ifPresent(AuthorizedCredentials::close);
+                assertEquals(2,f.observe().tokens().size());
+            } finally { Arrays.fill(original,'\0'); }
+        }
+        for(boolean budget : List.of(false,true)) try(var f=wire(fixtureA())) {
+            char[] original=CoordinatorReplayContract.login(f); Instant start=f.clock().instant();
+            f.hook(p -> { if(p==Boundary.AFTER_ACK) { if(budget) f.exhaust(); else f.time(start.minusNanos(1)); } });
+            try {
+                var result=f.refresh(original); assertEquals(AuthenticationOutcome.Status.FAILED_AFTER_COMMIT,result.status());
+                assertEquals(budget ? AuthenticationOutcome.Reason.BUDGET_EXHAUSTED : AuthenticationOutcome.Reason.INVALID_TIME,result.reason());
+                assertTrue(result.credentials().isEmpty()); assertEquals(2,f.observe().tokens().size());
+            } finally { Arrays.fill(original,'\0'); }
+        }
+    }
+    @Test void replayConfirmedDenialSurvivesPostAckBudgetExhaustion() {
+        try(var f=wire(fixtureA())) {
+            char[] old=CoordinatorReplayContract.login(f);
+            try {
+                f.refresh(old).credentials().orElseThrow().close();
+                f.hook(p -> { if(p==Boundary.AFTER_ACK) f.exhaust(); });
+                CoordinatorReplayContract.denied(f.refresh(old),AuthenticationOutcome.Status.DENIED_EFFECTS_CONFIRMED);
+            } finally { Arrays.fill(old,'\0'); }
+        }
+    }
+    @Test void refreshClassifierChecksAbsoluteTimeOverflowAndReplayBoundaries() {
+        var owner=new RefreshOwner(new SecurityIdentity("time","fixture"),new SessionId("time-session"));
+        var revision=new com.davidrr.security.account.SecurityRevision("counter-v1","1");
+        Instant start=Instant.parse("2030-01-01T00:00:00Z");
+        var lifetime=new SessionLifetimeView(owner,start,start.plusSeconds(100));
+        var rotated=new RefreshTokenView(owner,revision,RefreshTokenState.ROTATED,start.plusSeconds(60),Optional.of(start.plusSeconds(1)),Optional.empty(),true,false);
+        assertEquals(RefreshClassifier.Kind.REPLAY,RefreshClassifier.classify(rotated,lifetime,start.plusSeconds(20),Duration.ofSeconds(20)));
+        assertEquals(RefreshClassifier.Kind.REUSED,RefreshClassifier.classify(rotated,lifetime,start.plusSeconds(21),Duration.ofSeconds(20)));
+        assertThrows(DateTimeException.class,()->RefreshClassifier.classify(rotated,lifetime,start,Duration.ofSeconds(20)));
+        assertThrows(ArithmeticException.class,()->RefreshClassifier.classify(rotated,lifetime,start.plusSeconds(2),Duration.ofSeconds(Long.MAX_VALUE)));
+        var active=new RefreshTokenView(owner,revision,RefreshTokenState.ACTIVE,start.plusSeconds(100),Optional.empty(),Optional.empty(),false,false);
+        assertEquals(RefreshClassifier.Kind.EXPIRED,RefreshClassifier.classify(active,lifetime,start.plusSeconds(100),Duration.ofSeconds(20)));
+    }
     private static final Duration SECOND = Duration.ofSeconds(1);
     private static AuthenticationPolicy policy(String context, Duration timeout, Duration ttl,
             Duration max, Duration replay, Duration margin, AuthenticationPolicy.ReplayPolicy mode) {
