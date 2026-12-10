@@ -1,0 +1,278 @@
+# SEC-001-04D-I reviewed public/protected API additions; JDK 17
+# Baseline SHA-256 8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22
+com.davidrr.security.auth.lifecycle.OperationId | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.OperationId | CTOR (Ljava/lang/String;)V modifiers=1
+com.davidrr.security.auth.lifecycle.OperationId | JAVAP public com.davidrr.security.auth.lifecycle.OperationId(java.lang.String); | descriptor: (Ljava/lang/String;)V
+com.davidrr.security.auth.lifecycle.OperationId | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.lifecycle.OperationId | JAVAP public final class com.davidrr.security.auth.lifecycle.OperationId extends java.lang.Record
+com.davidrr.security.auth.lifecycle.OperationId | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.OperationId | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.OperationId | JAVAP public java.lang.String value(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.OperationId | JAVAP public static com.davidrr.security.auth.lifecycle.OperationId random(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/OperationId;
+com.davidrr.security.auth.lifecycle.OperationId | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.lifecycle.OperationId | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.lifecycle.OperationId | METHOD random ()Lcom/davidrr/security/auth/lifecycle/OperationId; modifiers=9
+com.davidrr.security.auth.lifecycle.OperationId | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.OperationId | METHOD value ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.OperationId | RECORD 0 value java.lang.String
+com.davidrr.security.auth.lifecycle.SessionAuthorization | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.SessionAuthorization | CTOR (Ljava/lang/String;Lcom/davidrr/security/account/SecurityIdentity;Lcom/davidrr/security/account/SecurityIdentity;Ljava/util/Set;Ljava/util/Optional;Ljava/time/Instant;Ljava/time/Instant;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public com.davidrr.security.account.SecurityIdentity actor(); | descriptor: ()Lcom/davidrr/security/account/SecurityIdentity;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public com.davidrr.security.account.SecurityIdentity owner(); | descriptor: ()Lcom/davidrr/security/account/SecurityIdentity;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public com.davidrr.security.auth.lifecycle.SessionAuthorization(java.lang.String, com.davidrr.security.account.SecurityIdentity, com.davidrr.security.account.SecurityIdentity, java.util.Set<com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability>, java.util.Optional<com.davidrr.security.auth.transaction.SessionId>, java.time.Instant, java.time.Instant); | descriptor: (Ljava/lang/String;Lcom/davidrr/security/account/SecurityIdentity;Lcom/davidrr/security/account/SecurityIdentity;Ljava/util/Set;Ljava/util/Optional;Ljava/time/Instant;Ljava/time/Instant;)V
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionAuthorization extends java.lang.Record
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public java.time.Instant validFrom(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public java.time.Instant validUntil(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public java.util.Optional<com.davidrr.security.auth.transaction.SessionId> currentSession(); | descriptor: ()Ljava/util/Optional;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public java.util.Set<com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability> capabilities(); | descriptor: ()Ljava/util/Set;
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public void requirePermits(com.davidrr.security.auth.lifecycle.SessionLifecycleCommand, java.time.Instant); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;Ljava/time/Instant;)V
+com.davidrr.security.auth.lifecycle.SessionAuthorization | JAVAP public void requireQuery(com.davidrr.security.auth.lifecycle.SessionCatalogQuery, java.time.Instant); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionCatalogQuery;Ljava/time/Instant;)V
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD actor ()Lcom/davidrr/security/account/SecurityIdentity; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD capabilities ()Ljava/util/Set; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD currentSession ()Ljava/util/Optional; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD owner ()Lcom/davidrr/security/account/SecurityIdentity; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD requirePermits (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;Ljava/time/Instant;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD requireQuery (Lcom/davidrr/security/auth/lifecycle/SessionCatalogQuery;Ljava/time/Instant;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD validFrom ()Ljava/time/Instant; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | METHOD validUntil ()Ljava/time/Instant; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionAuthorization | RECORD 0 securityContextId java.lang.String
+com.davidrr.security.auth.lifecycle.SessionAuthorization | RECORD 1 actor com.davidrr.security.account.SecurityIdentity
+com.davidrr.security.auth.lifecycle.SessionAuthorization | RECORD 2 owner com.davidrr.security.account.SecurityIdentity
+com.davidrr.security.auth.lifecycle.SessionAuthorization | RECORD 3 capabilities java.util.Set<com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability>
+com.davidrr.security.auth.lifecycle.SessionAuthorization | RECORD 4 currentSession java.util.Optional<com.davidrr.security.auth.transaction.SessionId>
+com.davidrr.security.auth.lifecycle.SessionAuthorization | RECORD 5 validFrom java.time.Instant
+com.davidrr.security.auth.lifecycle.SessionAuthorization | RECORD 6 validUntil java.time.Instant
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | CLASS modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | ENUM_ORDER [LOGOUT_CURRENT, LOGOUT_OWNED, LOGOUT_ALL, QUERY_OWNED]
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | FIELD LOGOUT_ALL Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | FIELD LOGOUT_CURRENT Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | FIELD LOGOUT_OWNED Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | FIELD QUERY_OWNED Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability extends java.lang.Enum<com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability>
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | JAVAP public static com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability;
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | JAVAP public static com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability[] values(); | descriptor: ()[Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability;
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability LOGOUT_ALL; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability;
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability LOGOUT_CURRENT; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability;
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability LOGOUT_OWNED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability;
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability QUERY_OWNED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability;
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionAuthorization$Capability | METHOD values ()[Lcom/davidrr/security/auth/lifecycle/SessionAuthorization$Capability; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | CTOR (Ljava/lang/String;Lcom/davidrr/security/account/SecurityIdentity;ILjava/util/Optional;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public com.davidrr.security.account.SecurityIdentity owner(); | descriptor: ()Lcom/davidrr/security/account/SecurityIdentity;
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public com.davidrr.security.auth.lifecycle.SessionCatalogQuery(java.lang.String, com.davidrr.security.account.SecurityIdentity, int, java.util.Optional<java.lang.String>); | descriptor: (Ljava/lang/String;Lcom/davidrr/security/account/SecurityIdentity;ILjava/util/Optional;)V
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionCatalogQuery extends java.lang.Record
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public int pageSize(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | JAVAP public java.util.Optional<java.lang.String> cursor(); | descriptor: ()Ljava/util/Optional;
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | METHOD cursor ()Ljava/util/Optional; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | METHOD owner ()Lcom/davidrr/security/account/SecurityIdentity; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | METHOD pageSize ()I modifiers=1
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | RECORD 0 securityContextId java.lang.String
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | RECORD 1 owner com.davidrr.security.account.SecurityIdentity
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | RECORD 2 pageSize int
+com.davidrr.security.auth.lifecycle.SessionCatalogQuery | RECORD 3 cursor java.util.Optional<java.lang.String>
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority | CLASS modifiers=1537
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority | JAVAP public abstract void close(); | descriptor: ()V
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority | JAVAP public interface com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority extends java.lang.AutoCloseable
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority | METHOD close ()V modifiers=1025
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthorityBinding | CLASS modifiers=1537
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthorityBinding | JAVAP public abstract com.davidrr.security.account.SecurityIdentity ownerHint(com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority, com.davidrr.security.auth.transaction.AuthOperationBudget); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleAuthority;Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/account/SecurityIdentity;
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthorityBinding | JAVAP public abstract com.davidrr.security.auth.lifecycle.SessionAuthorization requireCurrent(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleAuthority;)Lcom/davidrr/security/auth/lifecycle/SessionAuthorization;
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthorityBinding | JAVAP public interface com.davidrr.security.auth.lifecycle.SessionLifecycleAuthorityBinding
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthorityBinding | METHOD ownerHint (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleAuthority;Lcom/davidrr/security/auth/transaction/AuthOperationBudget;)Lcom/davidrr/security/account/SecurityIdentity; modifiers=1025
+com.davidrr.security.auth.lifecycle.SessionLifecycleAuthorityBinding | METHOD requireCurrent (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleAuthority;)Lcom/davidrr/security/auth/lifecycle/SessionAuthorization; modifiers=1025
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | CTOR (Lcom/davidrr/security/auth/lifecycle/OperationId;Ljava/lang/String;Lcom/davidrr/security/account/SecurityIdentity;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;Ljava/util/Optional;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public com.davidrr.security.account.SecurityIdentity owner(); | descriptor: ()Lcom/davidrr/security/account/SecurityIdentity;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public com.davidrr.security.auth.lifecycle.OperationId operationId(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/OperationId;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation operation(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleCommand(com.davidrr.security.auth.lifecycle.OperationId, java.lang.String, com.davidrr.security.account.SecurityIdentity, com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation, java.util.Optional<com.davidrr.security.auth.transaction.SessionId>); | descriptor: (Lcom/davidrr/security/auth/lifecycle/OperationId;Ljava/lang/String;Lcom/davidrr/security/account/SecurityIdentity;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;Ljava/util/Optional;)V
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleCommand extends java.lang.Record
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | JAVAP public java.util.Optional<com.davidrr.security.auth.transaction.SessionId> target(); | descriptor: ()Ljava/util/Optional;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD operation ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD operationId ()Lcom/davidrr/security/auth/lifecycle/OperationId; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD owner ()Lcom/davidrr/security/account/SecurityIdentity; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD target ()Ljava/util/Optional; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | RECORD 0 operationId com.davidrr.security.auth.lifecycle.OperationId
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | RECORD 1 securityContextId java.lang.String
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | RECORD 2 owner com.davidrr.security.account.SecurityIdentity
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | RECORD 3 operation com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand | RECORD 4 target java.util.Optional<com.davidrr.security.auth.transaction.SessionId>
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | CLASS modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | ENUM_ORDER [CURRENT_SESSION, OWNED_SESSION, ALL_SESSIONS]
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | FIELD ALL_SESSIONS Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | FIELD CURRENT_SESSION Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | FIELD OWNED_SESSION Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation extends java.lang.Enum<com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation>
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation[] values(); | descriptor: ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation ALL_SESSIONS; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation CURRENT_SESSION; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation OWNED_SESSION; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation;
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleCommand$Operation | METHOD values ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand$Operation; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleJournal | CLASS modifiers=1537
+com.davidrr.security.auth.lifecycle.SessionLifecycleJournal | JAVAP public abstract java.util.Optional<com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt> find(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.lifecycle.SessionLifecycleCommand); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;)Ljava/util/Optional;
+com.davidrr.security.auth.lifecycle.SessionLifecycleJournal | JAVAP public abstract void append(com.davidrr.security.auth.transaction.AuthTransaction, com.davidrr.security.auth.transaction.AccountIssueLease, com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt); | descriptor: (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt;)V
+com.davidrr.security.auth.lifecycle.SessionLifecycleJournal | JAVAP public interface com.davidrr.security.auth.lifecycle.SessionLifecycleJournal
+com.davidrr.security.auth.lifecycle.SessionLifecycleJournal | METHOD append (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt;)V modifiers=1025
+com.davidrr.security.auth.lifecycle.SessionLifecycleJournal | METHOD find (Lcom/davidrr/security/auth/transaction/AuthTransaction;Lcom/davidrr/security/auth/transaction/AccountIssueLease;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;)Ljava/util/Optional; modifiers=1025
+com.davidrr.security.auth.lifecycle.SessionLifecycleObserver | CLASS modifiers=1537
+com.davidrr.security.auth.lifecycle.SessionLifecycleObserver | JAVAP public abstract void completed(com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status, java.time.Duration); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;Ljava/time/Duration;)V
+com.davidrr.security.auth.lifecycle.SessionLifecycleObserver | JAVAP public interface com.davidrr.security.auth.lifecycle.SessionLifecycleObserver
+com.davidrr.security.auth.lifecycle.SessionLifecycleObserver | METHOD completed (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;Ljava/time/Duration;)V modifiers=1025
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason reason(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status status(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | METHOD reason ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | METHOD status ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | CLASS modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | ENUM_ORDER [NONE, AUTHORITY_REJECTED, OPERATION_CONFLICT, BUDGET_EXHAUSTED, INVALID_CAPABILITY, INCOMPATIBLE_TRANSACTION, DEPENDENCY_UNAVAILABLE, INTEGRITY_FAILURE, INVALID_TIME, CANCELLED, UNEXPECTED]
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD AUTHORITY_REJECTED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD BUDGET_EXHAUSTED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD CANCELLED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD DEPENDENCY_UNAVAILABLE Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD INCOMPATIBLE_TRANSACTION Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD INTEGRITY_FAILURE Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD INVALID_CAPABILITY Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD INVALID_TIME Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD NONE Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD OPERATION_CONFLICT Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | FIELD UNEXPECTED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason extends java.lang.Enum<com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason>
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason[] values(); | descriptor: ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason AUTHORITY_REJECTED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason BUDGET_EXHAUSTED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason CANCELLED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason DEPENDENCY_UNAVAILABLE; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason INCOMPATIBLE_TRANSACTION; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason INTEGRITY_FAILURE; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason INVALID_CAPABILITY; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason INVALID_TIME; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason NONE; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason OPERATION_CONFLICT; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason UNEXPECTED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Reason | METHOD values ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Reason; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | CLASS modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | ENUM_ORDER [CONFIRMED, DENIED, ROLLBACK_CONFIRMED, COMMIT_UNKNOWN, FAILED_BEFORE_COMMIT, FAILED_AFTER_COMMIT]
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | FIELD COMMIT_UNKNOWN Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | FIELD CONFIRMED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | FIELD DENIED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | FIELD FAILED_AFTER_COMMIT Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | FIELD FAILED_BEFORE_COMMIT Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | FIELD ROLLBACK_CONFIRMED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status extends java.lang.Enum<com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status>
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status[] values(); | descriptor: ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status COMMIT_UNKNOWN; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status CONFIRMED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status DENIED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status FAILED_AFTER_COMMIT; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status FAILED_BEFORE_COMMIT; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status ROLLBACK_CONFIRMED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status;
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome$Status | METHOD values ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome$Status; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | CTOR (Ljava/lang/String;Ljava/time/Duration;I)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy(java.lang.String, java.time.Duration, int); | descriptor: (Ljava/lang/String;Ljava/time/Duration;I)V
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy extends java.lang.Record
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public int maxQueryPageSize(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public java.lang.String securityContextId(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public java.time.Duration operationTimeout(); | descriptor: ()Ljava/time/Duration;
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | JAVAP public void requireQuery(com.davidrr.security.auth.lifecycle.SessionCatalogQuery); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionCatalogQuery;)V
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | METHOD maxQueryPageSize ()I modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | METHOD operationTimeout ()Ljava/time/Duration; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | METHOD requireQuery (Lcom/davidrr/security/auth/lifecycle/SessionCatalogQuery;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | METHOD securityContextId ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | RECORD 0 securityContextId java.lang.String
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | RECORD 1 operationTimeout java.time.Duration
+com.davidrr.security.auth.lifecycle.SessionLifecyclePolicy | RECORD 2 maxQueryPageSize int
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | CTOR (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result;Ljava/time/Instant;Ljava/util/Optional;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleCommand command(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result result(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt(com.davidrr.security.auth.lifecycle.SessionLifecycleCommand, com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result, java.time.Instant, java.util.Optional<com.davidrr.security.account.SecurityRevision>); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result;Ljava/time/Instant;Ljava/util/Optional;)V
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public final boolean equals(java.lang.Object); | descriptor: (Ljava/lang/Object;)Z
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt extends java.lang.Record
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public final int hashCode(); | descriptor: ()I
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public java.lang.String toString(); | descriptor: ()Ljava/lang/String;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public java.time.Instant recordedAt(); | descriptor: ()Ljava/time/Instant;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public java.util.Optional<com.davidrr.security.account.SecurityRevision> resultingRevision(); | descriptor: ()Ljava/util/Optional;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | JAVAP public void requireMatches(com.davidrr.security.auth.lifecycle.SessionLifecycleCommand); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;)V
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD command ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD equals (Ljava/lang/Object;)Z modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD hashCode ()I modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD recordedAt ()Ljava/time/Instant; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD requireMatches (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD result ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD resultingRevision ()Ljava/util/Optional; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | METHOD toString ()Ljava/lang/String; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | RECORD 0 command com.davidrr.security.auth.lifecycle.SessionLifecycleCommand
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | RECORD 1 result com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | RECORD 2 recordedAt java.time.Instant
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt | RECORD 3 resultingRevision java.util.Optional<com.davidrr.security.account.SecurityRevision>
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | CLASS modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | ENUM_ORDER [CLOSURE_RECORDED]
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | FIELD CLOSURE_RECORDED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result extends java.lang.Enum<com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result>
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result[] values(); | descriptor: ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result CLOSURE_RECORDED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result;
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleReceipt$Result | METHOD values ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleReceipt$Result; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException | CLASS modifiers=17
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException | CTOR (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason;)V modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason reason(); | descriptor: ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException | JAVAP public com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException(com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason;)V
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException extends java.lang.RuntimeException
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException | METHOD reason ()Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason; modifiers=1
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | CLASS modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | ENUM_ORDER [AUTHORITY_REJECTED, OPERATION_CONFLICT]
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | FIELD AUTHORITY_REJECTED Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | FIELD OPERATION_CONFLICT Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason; modifiers=16409
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | JAVAP public final class com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason extends java.lang.Enum<com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason>
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason valueOf(java.lang.String); | descriptor: (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | JAVAP public static com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason[] values(); | descriptor: ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason AUTHORITY_REJECTED; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | JAVAP public static final com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason OPERATION_CONFLICT; | descriptor: Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason;
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | METHOD valueOf (Ljava/lang/String;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason; modifiers=9
+com.davidrr.security.auth.lifecycle.SessionLifecycleRejectedException$Reason | METHOD values ()[Lcom/davidrr/security/auth/lifecycle/SessionLifecycleRejectedException$Reason; modifiers=9
+com.davidrr.security.auth.lifecycle.TransactionalSessionLifecycle | CLASS modifiers=1537
+com.davidrr.security.auth.lifecycle.TransactionalSessionLifecycle | JAVAP public abstract com.davidrr.security.auth.lifecycle.SessionLifecycleOutcome execute(com.davidrr.security.auth.lifecycle.SessionLifecycleAuthority, com.davidrr.security.auth.lifecycle.SessionLifecycleCommand); | descriptor: (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleAuthority;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome;
+com.davidrr.security.auth.lifecycle.TransactionalSessionLifecycle | JAVAP public interface com.davidrr.security.auth.lifecycle.TransactionalSessionLifecycle
+com.davidrr.security.auth.lifecycle.TransactionalSessionLifecycle | METHOD execute (Lcom/davidrr/security/auth/lifecycle/SessionLifecycleAuthority;Lcom/davidrr/security/auth/lifecycle/SessionLifecycleCommand;)Lcom/davidrr/security/auth/lifecycle/SessionLifecycleOutcome; modifiers=1025
