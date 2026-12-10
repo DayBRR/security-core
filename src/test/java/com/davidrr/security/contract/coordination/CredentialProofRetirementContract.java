@@ -115,4 +115,38 @@ public final class CredentialProofRetirementContract {
         try { if (!worker.awaitTermination(5, TimeUnit.SECONDS)) throw new IllegalStateException("TCK worker survived"); }
         catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); throw new IllegalStateException("TCK interrupted"); }
     }
+
+    /** P02: close remains local even when no transaction can start or no budget remains. */
+    public static <C> void beforeUnitAndExhausted(CoordinatorFixture<C> f, boolean exhausted) {
+        f.hook(p->{if(exhausted && p==Boundary.VERIFIED)f.exhaust();});
+        if(!exhausted)f.failAt(Boundary.POOL);
+        var before=f.observe();var result=f.login(f.good());
+        assertEquals(AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT,result.status(),"[P02] pre-binding rejection");
+        assertEquals(exhausted?AuthenticationOutcome.Reason.BUDGET_EXHAUSTED:AuthenticationOutcome.Reason.DEPENDENCY_UNAVAILABLE,result.reason());
+        assertTrue(result.credentials().isEmpty());assertEquals(before,f.observe());
+        invalid("[P02] pre-unit cancellation",()->f.binding().identity(f.capturedProof()));
+    }
+    public static <A,B> void foreignProof(CoordinatorFixture<A> a,CoordinatorFixture<B> b) {
+        var first=a.verifier().verify(a.good(),a.directBudget());var second=b.verifier().verify(b.good(),b.directBudget());
+        try {
+            var foreign=first.proof();invalid("[P07] foreign registry",()->b.binding().identity(foreign));
+            b.units().committed(b.directBudget(),tx->{var lease=b.accounts().acquire(tx,b.identity());
+                invalid("[P07] foreign issuer",()->b.issuer().prepareLogin(tx,lease,foreign));return null;});
+            first.close();assertEquals(b.identity(),b.binding().identity(second.proof()),"[P07] independent cancellation");
+        } finally {first.close();second.close();}
+    }
+
+
+    public static <C> void failureBeforeBinding(CoordinatorFixture<C> f,Boundary boundary) {
+        f.failAt(boundary);var before=f.observe();var result=f.login(f.good());
+        assertEquals(AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT,result.status(),"[P02] failure before binding");
+        assertEquals(AuthenticationOutcome.Reason.DEPENDENCY_UNAVAILABLE,result.reason());assertTrue(result.credentials().isEmpty());assertEquals(before,f.observe());
+        invalid("[P02] reference survived pre-binding failure",()->f.binding().identity(f.capturedProof()));
+    }
+    public static <C> void ambientCancellation(CoordinatorFixture<C> f) {
+        var before=f.observe();int callbacks=f.counts().callbacks();
+        f.ambient(()->{var result=f.login(f.good());assertEquals(AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT,result.status());assertEquals(AuthenticationOutcome.Reason.INCOMPATIBLE_TRANSACTION,result.reason());assertTrue(result.credentials().isEmpty());});
+        assertEquals(callbacks,f.counts().callbacks());assertEquals(before,f.observe());invalid("[P02] ambient rejected but proof retained",()->f.binding().identity(f.capturedProof()));
+    }
+
 }
