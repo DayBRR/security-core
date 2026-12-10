@@ -9,8 +9,7 @@ import java.time.*;
 import java.util.*;
 import java.util.function.*;
 
-/** Source-only login TCK adapter. No test JAR, production hooks or storage certification.
- * Driver is supplied from tests in the coordination package; production login remains inaccessible.
+/** Source-only coordinator TCK adapter. No test JAR or production storage certification.
  */
 public interface CoordinatorFixture<C> extends AutoCloseable {
     enum Boundary {
@@ -21,16 +20,26 @@ public interface CoordinatorFixture<C> extends AutoCloseable {
     }
     enum CommitMode { CONFIRMED, ROLLBACK, UNKNOWN_NOT_DURABLE, UNKNOWN_DURABLE }
     enum Defect { NONE, CLOSE_NO_OP, CLOSE_WRAPPER_ONLY, RESURRECT_ROLLBACK, EARLY_PUBLICATION, EVIDENCE_NO_OP,
-        REPLAY_NO_DEDUP, EXTEND_LIFETIME }
+        REPLAY_NO_DEDUP, EXTEND_LIFETIME, EARLY_REFRESH, DOUBLE_WINNER, SECOND_SUCCESSOR, REPEAT_REPLAY,
+        ADVANCE_NO_EVIDENCE, AUTONOMOUS_EVIDENCE, PARTIAL_ROLLBACK, UNKNOWN_AS_ROLLBACK, POST_ACK_UNKNOWN, RESET_MAXIMUM }
     record OperationObservation(long id, boolean ack, boolean durable, int callbacks, int publications,
-            String destination, List<Boundary> boundaries, Observation observation) {}
+            String destination, List<Boundary> boundaries, Observation observation, int attempts, int partialAttempts,
+            AuthenticationOutcome.Status publicStatus, AuthenticationOutcome.Reason publicReason, int consumes) {}
+    record Evidence(SecurityIdentity account, long operation, AuthenticationEvidence.Event event, RefreshDigest incident) {}
     record Account(SecurityRevision revision, boolean admitted, long material) {}
     record Observation(Map<SecurityIdentity, Account> accounts,
             Map<SessionId, SessionLifetimeView> lifetimes, Map<RefreshDigest, RefreshTokenView> tokens,
-            List<AuthenticationEvidence.Event> evidence) {
+            List<AuthenticationEvidence.Event> evidence, Map<RefreshDigest,List<RefreshDigest>> successors,
+            Map<SecurityIdentity,Long> advances, List<Evidence> attributedEvidence) {
+        public Observation(Map<SecurityIdentity,Account> accounts, Map<SessionId,SessionLifetimeView> lifetimes,
+                Map<RefreshDigest,RefreshTokenView> tokens,List<AuthenticationEvidence.Event> evidence) {
+            this(accounts,lifetimes,tokens,evidence,Map.of(),Map.of(),List.of());
+        }
         public Observation {
             accounts = Map.copyOf(accounts); lifetimes = Map.copyOf(lifetimes);
             tokens = Map.copyOf(tokens); evidence = List.copyOf(evidence);
+            Map<RefreshDigest,List<RefreshDigest>> edges=new HashMap<>(); successors.forEach((k,v)->edges.put(k,List.copyOf(v)));
+            successors=Map.copyOf(edges); advances=Map.copyOf(advances); attributedEvidence=List.copyOf(attributedEvidence);
         }
     }
     record Counts(int callbacks, int commits, int returned, int signatures, int generates,

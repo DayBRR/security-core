@@ -8,7 +8,7 @@ import static com.davidrr.security.contract.coordination.CoordinatorFixture.*;
 import static com.davidrr.security.contract.coordination.CredentialProofRetirementContract.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Login-only C13/C15-C20 contracts. The delivery ledger observes calls independently of store
+/** Login and refresh C13/C15-C20 contracts. The delivery ledger observes calls independently of store
  * writes. The durable observer reads one coherent committed aggregate, never a pending tx map.
  */
 public final class CoordinatorPublicationContract {
@@ -79,14 +79,14 @@ public final class CoordinatorPublicationContract {
     public static <C> void destination(CoordinatorFixture<C> f, CommitMode mode) {
         var before = f.observe(); f.commitMode(mode);
         var outcome = f.login(f.good());
-        assertEquals(mode == CommitMode.ROLLBACK ? AuthenticationOutcome.Status.ROLLBACK_CONFIRMED : AuthenticationOutcome.Status.COMMIT_UNKNOWN, outcome.status());
+        assertEquals(mode == CommitMode.ROLLBACK ? AuthenticationOutcome.Status.ROLLBACK_CONFIRMED : AuthenticationOutcome.Status.COMMIT_UNKNOWN, outcome.status(), "[C17] unknown destination");
         assertEquals(AuthenticationOutcome.Reason.UNEXPECTED, outcome.reason());
         assertTrue(outcome.credentials().isEmpty()); assertEquals(1, f.counts().callbacks());
         assertEquals(0, f.counts().returned()); assertEquals(0, f.counts().publications());
         if (mode == CommitMode.UNKNOWN_DURABLE) {
             assertEquals(1, f.observe().tokens().size()); assertEquals(1, f.observe().lifetimes().size());
             assertEquals(1, f.observe().evidence().size());
-        } else assertEquals(before, f.observe());
+        } else assertEquals(before, f.observe(), "[C16] aggregate rollback");
         invalid("[C17] proof survived unknown/rollback", () -> f.binding().identity(f.capturedProof()));
     }
     public static <C> void mandatoryFailure(CoordinatorFixture<C> f, Boundary point) {
@@ -106,4 +106,30 @@ public final class CoordinatorPublicationContract {
         assertTrue(outcome.credentials().isEmpty()); assertEquals(1, f.counts().commits());
         assertEquals(1, f.observe().evidence().size()); assertEquals(0, f.counts().publications());
     }
+
+    /** Known ACK is independent of durable data; errors after it cannot invent UNKNOWN. */
+    public static <C> void postAckFailure(CoordinatorFixture<C> f,boolean refresh,boolean budget) {
+        char[] original=refresh?CoordinatorReplayContract.login(f):null;
+        try {
+            f.hook(p->{if(p==Boundary.AFTER_ACK) {if(budget)f.exhaust();else throw new IllegalStateException("synthetic local fault");}});
+            var result=refresh?f.refresh(original):f.login(f.good());
+            assertEquals(AuthenticationOutcome.Status.FAILED_AFTER_COMMIT,result.status(),"[C19] confirmed ACK must stay known");
+            assertTrue(result.credentials().isEmpty());
+            var op=f.operationObservations().stream().filter(o->o.id()==f.operationId()).findFirst().orElseThrow();
+            assertTrue(op.ack(),"[C20] own ACK");assertTrue(op.durable());assertEquals(1,op.callbacks());assertEquals(0,op.publications());
+        } finally {if(original!=null)java.util.Arrays.fill(original,'\0');}
+    }
+    public static <C> void sensitivePair(CoordinatorFixture<C> f) {
+        var result=f.login(f.good());assertEquals(AuthenticationOutcome.Status.AUTHORIZED,result.status());
+        var pair=result.credentials().orElseThrow();char[] copy=pair.refreshToken(),second=pair.refreshToken();
+        try {
+            assertNotSame(copy,second);assertArrayEquals(copy,second,"[C25] defensive copies");copy[0]=copy[0]=='A'?'B':'A';
+            char[] third=pair.refreshToken();try{assertArrayEquals(second,third);}finally{java.util.Arrays.fill(third,'\0');}
+            assertFalse(pair.toString().contains(pair.accessToken()),"[C26] JWT in representation");
+            f.publish(result);pair.close();pair.close();
+            assertThrows(IllegalStateException.class,pair::accessToken);assertThrows(IllegalStateException.class,pair::refreshToken);
+            assertFalse(result.toString().contains(new String(second)),"[C25] refresh in outcome");
+        } finally {pair.close();java.util.Arrays.fill(copy,'\0');java.util.Arrays.fill(second,'\0');}
+    }
+
 }

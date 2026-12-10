@@ -7,11 +7,9 @@ import java.time.Instant;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Declarative bounded-store TCK entry points. NO adapter or runner is supplied in 04C-I, so these
- * scenarios are not claimed as executed. Later fixture integration must additionally cover evidence
- * atomicity, UNKNOWN durable/non-durable, publication/lock/sign/ACK expiry, concurrency and legacy
- * writer bypass (L01-L06/V11). A passing in-memory implementation never certifies a real backend.
- * Each method requires a fresh fixture with an admitted account and a live, non-expiring test budget.
+/** Source bounded-store contracts executed by ReferenceCoordinatorContractsTest.
+ * One coherent synthetic authority does not certify real storage, restore or legacy-writer exclusion.
+ * Each entry requires a fresh fixture with an admitted account and a live budget.
  */
 public final class SessionLifetimeContract {
     private SessionLifetimeContract() {}
@@ -145,4 +143,20 @@ public final class SessionLifetimeContract {
 
     private static RefreshDigest digest(int n) { return new RefreshDigest(String.format("%064x", n)); }
     private static final class Abort extends RuntimeException {}
+
+    /** Independent durable edges, not merely a successful response, prove bounded lineage. */
+    public static <C> void uniqueSuccessor(CoordinatorFixture<C> f) {
+        char[] original=CoordinatorReplayContract.login(f);var before=f.observe().lifetimes();
+        try {
+            f.advance(java.time.Duration.ofSeconds(1));var result=f.refresh(original);
+            assertEquals(com.davidrr.security.auth.coordination.AuthenticationOutcome.Status.AUTHORIZED,result.status(),"[L02] rotation rejected");
+            try(var pair=result.credentials().orElseThrow()) {
+                assertEquals(before,f.observe().lifetimes(),"[L02] absolute reset");
+                assertEquals(1,f.observe().successors().size(),"[L02] parent missing");
+                assertTrue(f.observe().successors().values().stream().allMatch(v->v.size()==1),"[L02] second successor");
+                assertEquals(2,f.observe().tokens().size(),"[L02] hidden token");
+            }
+        }finally{java.util.Arrays.fill(original,'\0');}
+    }
+
 }
