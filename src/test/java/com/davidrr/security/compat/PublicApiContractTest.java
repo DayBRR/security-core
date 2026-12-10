@@ -152,7 +152,7 @@ public class PublicApiContractTest {
             bearerAdditions = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
         String transactionAdditions = transactionInventory();
-        compareV2Additive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(), coordinationInventory(), v2Inventory(),
+        compareLifecycleAdditive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(), coordinationInventory(), v2Inventory(), lifecycleInventory(),
                 snapshot(candidate, externalClasspath()), "candidate");
     }
 
@@ -163,13 +163,17 @@ public class PublicApiContractTest {
             verifyHash(Path.of(args[1]));
             System.out.print(snapshot(Path.of(args[1]), args[2]));
             verifyHash(Path.of(args[1]));
-        } else if ((args.length >= 5 && args.length <= 11) && args[0].equals("verify")) {
+        } else if ((args.length >= 5 && args.length <= 12) && args[0].equals("verify")) {
             Path baseline = Path.of(args[1]);
             verifyHash(baseline);
             String expected = Files.readString(Path.of(args[4]), StandardCharsets.UTF_8);
             compare(expected, snapshot(baseline, args[3]), "original baseline");
             String candidate = snapshot(Path.of(args[2]), args[3]);
-            if (args.length == 11) compareV2Additive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+            if (args.length == 12) compareLifecycleAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), Files.readString(Path.of(args[9]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[10]), StandardCharsets.UTF_8), Files.readString(Path.of(args[11]), StandardCharsets.UTF_8), candidate, "candidate");
+            else if (args.length == 11) compareV2Additive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), Files.readString(Path.of(args[9]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[10]), StandardCharsets.UTF_8), candidate, "candidate");
@@ -188,7 +192,7 @@ public class PublicApiContractTest {
             verifyHash(baseline);
             System.out.println("API/ABI PASS: original hash verified; legacy surface preserved; additions explicitly checked");
         } else {
-            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance [coordination [access-v2]]]]]]");
+            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance [coordination [access-v2 [lifecycle]]]]]]]");
         }
     }
 
@@ -437,6 +441,68 @@ public class PublicApiContractTest {
             if (input == null) throw new AssertionError("Missing reviewed coordination inventory");
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
+    }
+
+    private static final Set<String> APPROVED_LIFECYCLE_TYPES = Stream.of(
+            "OperationId", "SessionLifecycleCommand", "SessionLifecycleCommand$Operation",
+            "SessionLifecycleAuthority", "SessionLifecycleAuthorityBinding", "SessionAuthorization",
+            "SessionAuthorization$Capability", "SessionLifecycleRejectedException",
+            "SessionLifecycleRejectedException$Reason", "SessionLifecycleReceipt", "SessionLifecycleReceipt$Result",
+            "SessionLifecycleJournal", "SessionLifecycleOutcome", "SessionLifecycleOutcome$Status",
+            "SessionLifecycleOutcome$Reason", "SessionLifecycleObserver", "SessionLifecyclePolicy",
+            "SessionCatalogQuery", "TransactionalSessionLifecycle")
+            .map(n -> "com.davidrr.security.auth.lifecycle." + n)
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+    private static String lifecycleInventory() throws Exception {
+        try (var input = PublicApiContractTest.class.getResourceAsStream("/compat/sec001-04d-i-approved-api-additions.txt")) {
+            if (input == null) throw new AssertionError("Missing reviewed lifecycle inventory");
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void compareLifecycleAdditive(String baseline, String additions, String bearer,
+            String transaction, String issuance, String coordination, String v2, String lifecycle,
+            String candidate, String label) {
+        String header = "# SEC-001-04D-I reviewed public/protected API additions; JDK 17\n# Baseline SHA-256 " + HASH + "\n";
+        if (lifecycle == null || !lifecycle.replace("\r\n", "\n").startsWith(header))
+            throw new AssertionError("Unreviewed lifecycle header");
+        SortedSet<String> extra = declarations(lifecycle), previous = new TreeSet<>();
+        for (String layer : List.of(baseline, additions, bearer, transaction, issuance, coordination, v2))
+            previous.addAll(declarations(layer));
+        if (extra.isEmpty() || !Collections.disjoint(extra, previous))
+            throw new AssertionError("Empty or overlapping lifecycle additions");
+        Set<String> owners = extra.stream().map(line -> line.substring(0, line.indexOf(" | ")))
+                .collect(java.util.stream.Collectors.toSet());
+        if (!owners.equals(APPROVED_LIFECYCLE_TYPES)) throw new AssertionError("Unapproved lifecycle owner");
+        for (String owner : owners) if (previous.stream().anyMatch(line -> line.startsWith(owner + " | ")))
+            throw new AssertionError("Lifecycle addition to previous owner");
+        SortedSet<String> rest = new TreeSet<>(declarations(candidate));
+        if (!rest.containsAll(extra)) throw new AssertionError("Missing lifecycle additions");
+        rest.removeAll(extra);
+        compareV2Additive(baseline, additions, bearer, transaction, issuance, coordination, v2,
+                String.join("\n", rest) + "\n", label);
+    }
+
+    @Test void lifecycleInventoryCannotHideAnyPriorOrNewChange() throws Exception {
+        String b=Files.readString(Path.of("src/test/resources/compat/security-core-0.4.0-public-api.txt"));
+        String a=Files.readString(Path.of("src/test/resources/compat/sec001-03-approved-api-additions.txt"));
+        String d=Files.readString(Path.of("src/test/resources/compat/sec001-03b-approved-api-additions.txt"));
+        String e=transactionInventory(), f=issuanceInventory(), g=coordinationInventory(), v=v2Inventory(), l=lifecycleInventory();
+        String candidate=Stream.of(b,a,d,e,f,g,v,l).flatMap(x->declarations(x).stream())
+                .collect(java.util.stream.Collectors.joining("\n","","\n"));
+        assertDoesNotThrow(()->compareLifecycleAdditive(b,a,d,e,f,g,v,l,candidate,"reviewed"));
+        String header=l.substring(0,l.indexOf('\n',l.indexOf('\n')+1)+1);
+        for(String bad:List.of("",header,l.replace(HASH,"bad"),l.replace("04D-I","04D-II"),
+                l+declarations(l).first()+"\n",l+declarations(g).first()+"\n",l+"fixture.Unknown | CLASS modifiers=1\n"))
+            assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,bad,candidate,"bad"));
+        assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,null,candidate,"null"));
+        assertThrows(AssertionError.class,()->compareV2Additive(b,a,d,e,f,g,v,candidate,"strict previous mode"));
+        for(String line:declarations(candidate)) {
+            assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,l,candidate.replace(line+"\n",""),"missing"));
+            assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,l,candidate.replace(line+"\n",line+" changed\n"),"changed"));
+        }
+        assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,l,candidate+"fixture.Extra | CLASS modifiers=1\n","extra"));
     }
 
     private static String v2Inventory() throws Exception {

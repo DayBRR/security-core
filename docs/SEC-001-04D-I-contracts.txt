@@ -1,0 +1,159 @@
+SEC-001-04D-I - Contratos de gestión de sesiones
+Base: 0b6bf31a581adf5387e92f0656c485a57c987676
+Estado: implementación contractual para revisión independiente. No coordinador de logout.
+
+1. Alcance y decisiones
+- No existen consumidores productivos; se evaluó la evolución de contratos previos.
+  Ninguna ruptura es necesaria: UoW, lease, revisión y stores existentes ya ofrecen las
+  primitivas requeridas. Los nuevos tipos añaden autoridad y journal, no adaptadores legacy.
+- Logout individual cierra el linaje refresh completo, preserva otras sesiones, no avanza
+  revisión global y permite la vigencia restante de los access JWT ya emitidos.
+- Logout global cierra todas las sesiones y avanza revisión incluso sin refresh activo.
+  Cierre, revisión, journal/recibo y evidencia comparten una autoridad efectiva de commit.
+- CURRENT_SESSION exige target explícito igual al vínculo confiable; OWNED_SESSION exige
+  propiedad persistida bajo lease. ALL_SESSIONS no admite target. El enum Operation codifica
+  acción y alcance conjuntamente, evitando combinaciones de campos contradictorias.
+- No se cambia access-v1, access-v2, refresh-v1, replay ACCOUNT o máximo absoluto.
+- No hay administración delegada. Actor y propietario deben coincidir. La futura extensión
+  administrativa requiere otra revisión, sin roles específicos de consumidores.
+- QUERY_OWNED, SessionCatalogQuery y límites son únicamente base contractual. No se fija
+  proyección, estados agregados, orden, catálogo ni retención física en esta subfase.
+
+2. Responsabilidades y firmas principales
+OperationId(String value), random(): identidad de 256 bits canónica, no secreto.
+SessionLifecycleCommand(OperationId, String securityContextId, SecurityIdentity owner,
+  Operation, Optional<SessionId> target): datos de solicitud, nunca autoridad.
+SessionLifecycleAuthority extends AutoCloseable, close(): intento opaco retirable.
+SessionLifecycleAuthorityBinding.ownerHint(authority, budget): indicio confiable de propietario.
+SessionLifecycleAuthorityBinding.requireCurrent(tx, lease, authority): hechos actuales
+  SessionAuthorization, tras verificar procedencia y vínculo a la unidad.
+SessionAuthorization(context, actor, owner, Set<Capability>, Optional<SessionId> currentSession,
+  Instant validFrom, Instant validUntil): hechos inmutables; copia defensiva de capacidades.
+  requirePermits(command, now); requireQuery(query, now). No prueba procedencia por sí misma.
+SessionLifecycleReceipt(command, Result.CLOSURE_RECORDED, recordedAt,
+  Optional<SecurityRevision> resultingRevision): recibo interno, no ACK.
+SessionLifecycleJournal.find(tx, lease, command): Optional<SessionLifecycleReceipt>.
+SessionLifecycleJournal.append(tx, lease, receipt): recibo y evidencia obligatoria atómicos.
+SessionLifecycleOutcome.status()/reason(): resultado público cerrado sin identidad, recibo,
+  existencia de target, secretos o excepciones originales. Constructor solo de paquete.
+SessionLifecycleRejectedException.reason(): AUTHORITY_REJECTED u OPERATION_CONFLICT.
+SessionLifecycleObserver.completed(Status, Duration): observación local acotada de mejor esfuerzo.
+SessionLifecyclePolicy(context, operationTimeout, maxQueryPageSize): sin defaults;
+  timeout positivo representable, <= Long.MAX_VALUE/4 ns; página 1..1000.
+SessionCatalogQuery(context, owner, pageSize, Optional<String> cursor): datos sin autoridad;
+  cursor opaco de hasta 1024 caracteres, validación de integridad reservada al futuro adapter.
+TransactionalSessionLifecycle.execute(authority, command): fachada contractual sin implementación.
+
+El inventario API contiene todas las firmas JVM, genéricos, records y orden de enums.
+
+3. Flujo de autoridad
+Antes de consultar propietario se crea un único presupuesto monotónico.
+El issuer/binding confiable verifica procedencia, intento, hilo y lifecycle. ownerHint no
+autoriza. Se adquiere lease para ese propietario, se vincula autoridad a la unidad y se
+revalida autorización actual. El coordinador futuro compara contextos de política,
+transacción, comando y hechos; aplica requirePermits, comprueba capacidad y propiedad.
+Revalida antes de efectos y al terminar el callback. Nunca usa username o un SessionId
+recibido como prueba. El store debe verificar propiedad real de OWNED_SESSION.
+AVAILABLE -> BOUND a una unidad -> RETIRED en todas las salidas. close retira la autoridad
+real, no solo el wrapper; repetición de comprobaciones dentro de esa unidad es legal.
+La cancelación de permisos genuinos deniega; capacidades falsas, retiradas, de otro hilo,
+lease, recurso o unidad fallan INVALID_CAPABILITY. La vigencia es [validFrom, validUntil).
+No exigir admisión de cuenta implícitamente: cerrar una cuenta deshabilitada puede ser
+seguro con autorización independiente vigente. Un JWT verificado o lease no bastan.
+
+Matriz:
+CURRENT_SESSION: LOGOUT_CURRENT + actor=owner + contexto + vigencia + target=vínculo actual.
+OWNED_SESSION: LOGOUT_OWNED + actor=owner + contexto + vigencia + filtro de propiedad del store.
+ALL_SESSIONS: LOGOUT_ALL + actor=owner + contexto + vigencia.
+Consulta: QUERY_OWNED + actor=owner + contexto + vigencia + límites/cursor validado.
+Administración: fuera del contrato actual; no se aceptan actor y owner diferentes.
+
+4. Identidad, recibos y evidencia
+OperationId debe generarse una vez con 256 bits aleatorios y conservarse para la misma
+solicitud. La forma no demuestra entropía de generadores externos. No derivarlo de datos
+de cuenta, sesión, reloj o credenciales.
+El journal usa unicidad durable de OperationId dentro de su recurso compartido. El recibo
+conserva el comando completo (contexto, owner, acción/alcance, target). Recursos físicos
+independientes no prometen unicidad mundial.
+ID repetido con otro comando/contexto/owner: OPERATION_CONFLICT, sin devolver datos ajenos.
+Repetición exacta: devuelve el recibo original, sin alterar timestamps, razones, revisión,
+cierre o evidencia. Nueva operación global: otra barrera, que puede afectar sesiones nuevas.
+Append es solo insert; duplicarlo incluso con datos iguales es INTEGRITY_FAILURE. Las
+repeticiones se resuelven mediante find. La unicidad debe proteger procesos y cuentas
+distintas; el lease de cuenta por sí solo no protege colisiones entre cuentas.
+El journal constituye la evidencia obligatoria de lifecycle; no es un segundo sink
+autónomo. Actor=owner y metadatos de operación/tiempo quedan vinculados en el recibo.
+No se añaden eventos a AuthenticationEvidence ni se reutiliza su enum de login/refresh.
+Resultado uniforme CLOSURE_RECORDED sin bit de existencia. Revisión presente exclusivamente
+para global, conservando el valor de esa operación; nunca restaurarlo al repetir.
+No se deduplica únicamente en memoria. Retener vínculo y resultado sin caducidad/reutilización,
+incluidos restart/restore, hasta aprobar un protocolo de archivo equivalente. No introducir
+un TTL que permita ejecutar otra vez un ID olvidado. El coste de retención requiere diseño
+de adapter. No se autoriza limpieza física en 04D-I.
+
+5. Destinos transaccionales y observación
+- ACK de la propia unidad recibido: CONFIRMED, aunque sea resolución de un no-op.
+- Rollback demostrado: ROLLBACK_CONFIRMED, sin cambios parciales durables.
+- UNKNOWN durable o no durable: COMMIT_UNKNOWN; el público no deduce destino del recibo.
+- ACK retenido: no confirmar mientras no retorna committed; si se pierde certeza, UNKNOWN.
+- Fallo previo: DENIED o FAILED_BEFORE_COMMIT según rechazo/defecto técnico.
+- Fallo de journal/evidencia: abortar unidad; UNKNOWN prevalece si rollback no demostrable.
+- Fallo local posterior al ACK: FAILED_AFTER_COMMIT, sin compensación ni repetición.
+- Timeout/cancelación: clasificar según destino, no asumir rollback.
+- Fallo de observación: conservar resultado, sin segundo callback, commit o retry.
+Un callback síncrono como máximo y sin retry interno; commits efectivos cero o uno.
+La existencia interna de recibo no permite publicar éxito antes del ACK correspondiente.
+Solo la UoW, nunca un puerto subordinado, determina rollback/UNKNOWN.
+Una resolución explícita exige autoridad nueva y vigente. El refresh cerrado no vuelve
+a autorizar. Si no hay recibo después de UNKNOWN, solo ejecutar con serialización durable
+que impida que una unidad anterior aún en vuelo confirme independientemente más tarde.
+Si el adapter no puede garantizarlo, fallar cerrado; no interpretar ausencia como rollback.
+
+6. Refresh y concurrencia a conservar en 04D-II
+Logout debe cerrar sucesores si refresh ganó antes; si cierre ganó, no puede crear sucesor.
+Login de una sesión independiente posterior puede continuar con autoridad actual.
+La barrera global participa en el mismo orden y fencing que login, refresh y replay.
+Preservar ROTATED, rotatedAt, expiración, marker y razones terminales primeras.
+REVOKED no implica replay; un ROTATED cerrado puede seguir siendo elegible para ACCOUNT.
+No ampliar el máximo absoluto. Una respuesta de refresh preparado antes del logout puede
+entregarse después: su refresh debe estar cerrado, y su access conserva la semántica local.
+Las carreras físicas de BD, multinodo y pérdida de ACK no se certifican en esta subfase.
+
+7. Compatibilidad e incompatibilidades
+Lista de rupturas intencionadas: NINGUNA.
+No se altera ninguna API main anterior, constructor, enum ni perfil JWT.
+Nueva capa API 04D-I de propietarios explícitos, disjunta de todos los manifests históricos.
+El comparador CLI admite doce argumentos; conserva modos previos estrictos, que correctamente
+rechazan un candidato con añadidos de una capa que no se les ha proporcionado.
+Script verifica la nueva capa y mantiene consumidores compilados contra el JAR original.
+Baseline histórico SHA-256:
+8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22
+No modificar manifests anteriores, baseline o tests para ocultar regresiones.
+
+8. Invariantes verificables y limitaciones
+Pruebas de valores y permisos: comandos, contextos, capacidades específicas, identidad,
+vínculo actual, intervalo temporal, copias, políticas, recibos, resultados y redacción.
+TCK fuente: binding, retiro, cancelación, journal, colisiones y repetición.
+Fixture sintético de journal/UoW con cuatro destinos: no coordina logout, no modifica
+revisión ni acredita cierre transaccional completo. Restart es reinicio sintético sobre
+estado conservado; no prueba recuperación de disco. Se reutiliza además el store sintético
+de 04A para demostrar que revokeOwnedSession no afecta una sesión ajena.
+Mutantes reales: permitir autoridad retirada y perder recibos al reiniciar; deben fallar
+invariantes etiquetadas. No se aceptan excepciones genéricas como prueba de sensibilidad.
+C29 continúa pendiente: commit real, constraints, fencing, aislamiento entre procesos,
+tombstones, restore, pérdida de conexión/ACK, multinodo y exclusión de writers legacy.
+Security Core y Grind Protocol no quedan certificados para producción.
+04D-II implementará coordinación y pruebas integradas; 04D-III consulta; 04D-IV certificación
+sintética completa. 04E composición Spring. Consumidor: persistencia, migraciones, endpoints,
+cookies, CSRF, Origin y políticas de producto. No se incorpora lógica de consumidor.
+
+9. Riesgos pendientes
+HIGH: autoridad productiva y journal deben demostrar una única autoridad efectiva de commit,
+retiro real, revalidación, unicidad durable y serialización segura de resolución UNKNOWN.
+HIGH: todos los writers deben respetar cuenta -> sesiones ordenadas -> tokens/incidentes y
+fencing, incluidos cleanup/import/legacy. No usar REQUIRES_NEW del camino legacy.
+MEDIUM: almacenamiento sin caducidad de recibos necesita cuotas/archivo sin perder dedup.
+MEDIUM: consulta futura debe fijar proyección, orden, aislamiento y retención; no confundir
+estado de credencial ROTATED con estado agregado de sesión.
+No hay bloqueo contractual pendiente para los tipos implementados. No se implementa
+administración ni catálogo completo con políticas implícitas.
