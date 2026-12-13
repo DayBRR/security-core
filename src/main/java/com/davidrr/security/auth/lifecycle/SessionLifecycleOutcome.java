@@ -1,7 +1,7 @@
 package com.davidrr.security.auth.lifecycle;
 
 /** Safe public operational result: no secrets, identities, target existence, receipt or causes.
- * Only the future coordinator in this package constructs it, after observing its own UoW result.
+ * Only the coordinator in this package constructs it, after observing its own UoW result.
  * Neither package access nor an internally durable receipt proves an ACK.
  */
 public final class SessionLifecycleOutcome {

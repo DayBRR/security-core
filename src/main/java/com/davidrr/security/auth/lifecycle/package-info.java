@@ -1,5 +1,5 @@
 /**
- * Own-session lifecycle contracts, without HTTP, Spring wiring or a logout coordinator.
+ * Own-session lifecycle contracts and synchronous coordination, without HTTP or Spring wiring.
  *
  * Individual closure preserves other sessions and does not advance account revision; existing
  * access JWTs may remain valid. Account closure composes revokeAll, revision advance, journal
