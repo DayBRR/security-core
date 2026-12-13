@@ -1,0 +1,71 @@
+SEC-001-04D-III - Design recorded before implementation
+Base: 63aad2cc297a80f290ff84407fea10979301e5f1; branch feat/sec001-session-catalog.
+Only security-core-dev is writable for this task. No HTTP, Spring wiring or persistence adapter.
+
+Architecture: keep SessionCatalogQuery, SessionAuthorization and all logout contracts unchanged.
+Add TransactionalSessionCatalog.query(authority, query, filter), public safe projections,
+a bounded SessionCatalogStore SPI, an HMAC cursor codec and explicit cursor key lifecycle SPI.
+Reuse SessionLifecyclePolicy for context/deadline/page cap; add SessionCatalogPolicy for TTL.
+AtomicRefreshSessionStore cannot enumerate; RefreshTokenView is per credential and has no
+session closure timestamp. A new read projection port is necessary, rather than inventing
+methods on existing stores or deriving a session state from ROTATED credentials.
+
+Execute: own authority -> one monotonic budget -> policy/filter validation -> issuer owner hint
+-> compare trusted owner/context -> one synchronous UoW -> acquire account lease -> validate
+lease, tx/budget/context and genuine binding -> QUERY_OWNED actor==owner and temporal check ->
+authenticate cursor under this authorization -> bounded pageSize+1 projection read ->
+validate every row owner/context/order/position/filter/time -> safe output mapping ->
+revalidate authority under lease (same facts) -> prepare cursor -> callback return ->
+own UoW normal return required -> retire actual authority -> final deadline/time check -> return.
+Failures never publish any partial page, cursor or foreign identifiers. No retries, second unit,
+journal writes, revision advances or SessionLifecycleOrder fake logout command. CatalogStore
+must validate common resource, tx/lease provenance, owner, context, thread, fence, budget and
+effective account ordering against ALL relevant writers. Contracts are not physical proof.
+
+Aggregate states: CLOSED when authoritative session closure exists; otherwise EXPIRED at
+effectiveExpiresAt <= page read time; otherwise ACTIVE. Closed dominates natural expiry so
+closure metadata remains visible. Rotation alone does not close a session. Effective expiry is
+the minimum of current refresh expiry and immutable absolute maximum; adapter projects the
+whole logical session exactly once. Missing/incoherent required metadata fails closed.
+Safe fields: opaque SessionId, startedAt, absoluteExpiresAt, effectiveExpiresAt, aggregate
+state, optional closedAt+coarsened public reason and trusted current-session boolean.
+No IP/UA, token, digest, credential lineage, replay marker, revision or identity in public page.
+Public closure reasons: USER_LOGOUT, ACCOUNT_LOGOUT, SECURITY. No private cause detail.
+
+Pagination: fixed ascending startedAt, then exact ASCII SessionId order, immutable keys.
+Filter explicit nonempty immutable set of aggregate states. Page size 1..policy max <=1000.
+Keyset after last returned item; fetch <= pageSize+1 after filtering under a single read time.
+No scan-all fallback, total count or offset. Adapters bound query/pool/locks/work, not just output.
+Protocol v1 cursor: canonical unpadded base64url of version/key-id/issued/expiry/position plus
+HMAC-SHA256. Authentication associated data includes length-delimited context, owner namespace
+and subject, canonical filter bits, page size and fixed ordering/protocol identifier.
+Only key-id, times and already-public safe position metadata are encoded, not owner/context.
+Semantic opacity is not confidentiality: base64 is decodable; no encryption/confidentiality claim.
+Untrusted position is never sent to store before MAC verification. Key id is bounded before lookup.
+Strict canonical encoding, exact lengths/no trailing bytes, constant-time tag comparison.
+TTL fixed from first page through continuation chain, no sliding renewal. Bounds checked with
+checked Instant arithmetic, not epoch-second truncation. Changed TTL policy can reject old cursors.
+Key rotation: new cursors use current key; continuations retain original expiry but are re-signed
+with current key. Old keys accepted only while key source explicitly retains them; withdrawal
+invalidates outstanding cursors. No fallback/try-all, default key or embedded secret.
+Owner/context/filter/page-size/order/version/position/expiry changes invalidate authentication.
+Fresh valid authority required for every page; cursor is not permission.
+
+Consistency choice B: coherent account-ordered read per page, eventual across pages.
+A cross-page snapshot would require durable snapshot retention/versioned reads not present here.
+startedAt/id are immutable and ids never reused. Unchanged rows cannot duplicate across a
+monotonic continuation. New/backdated insertions <= position can be absent, later insertions can
+appear; closed/expired rows may enter/leave filter; cleanup can remove rows before next page.
+Reusing a cursor intentionally can repeat a page; no one-shot cursor registry. Session-current
+indicator is re-evaluated from each fresh authority. No global snapshot or multinode claim.
+
+Tests: synthetic ordered adapter sharing real logout/login/refresh fixture, independent projection
+from committed state while holding same account lock. Deterministic latches at read boundary.
+Exercise both serialization orders and authority cancellation; per-page consistency vs between-page
+changes. Explicit backend/coordinator/cursor mutants must execute, then fail a named assertion;
+no generic exception or compilation failure counts. SQL, indexes, distributed isolation, durable
+key storage, entropy of adapter SessionId and writer/cleanup participation remain C29 obligations.
+
+Expected changes: new lifecycle catalog types/codec/coordinator, catalog fixture/contracts/tests,
+this design, 04D-III API additions manifest, additive strict compatibility comparator/script.
+No historic manifests, Maven version/dependencies or previous coordinators change.

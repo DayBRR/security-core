@@ -112,6 +112,8 @@ try {
     if (-not (Test-Path -LiteralPath $lifecycleAdditions -PathType Leaf)) { throw 'Missing reviewed lifecycle additions inventory' }
     $logoutAdditions = Join-Path $root 'src/test/resources/compat/sec001-04d-ii-approved-api-additions.txt'
     if (-not (Test-Path -LiteralPath $logoutAdditions -PathType Leaf)) { throw 'Missing reviewed logout additions inventory' }
+    $catalogAdditions = Join-Path $root 'src/test/resources/compat/sec001-04d-iii-approved-api-additions.txt'
+    if (-not (Test-Path -LiteralPath $catalogAdditions -PathType Leaf)) { throw 'Missing reviewed catalog additions inventory' }
     $run = Join-Path $target ('sec001-02a-' + [Guid]::NewGuid().ToString('N'))
     $verifier = Join-Path $run 'verifier'
     $legacy = Join-Path $run 'legacy'
@@ -121,7 +123,7 @@ try {
         (Join-Path $root 'src/test/java/com/davidrr/security/compat/PublicApiContractTest.java')) | Out-Null
     $phase = 'API/ABI comparison'
     $api = Invoke-Checked $java @('-cp', ($verifier + [IO.Path]::PathSeparator + $external),
-        'com.davidrr.security.compat.PublicApiContractTest', 'verify', $baseline, $candidate, $external, $manifest, $additions, $bearerAdditions, $transactionAdditions, $issuanceAdditions, $coordinationAdditions, $v2Additions, $lifecycleAdditions, $logoutAdditions)
+        'com.davidrr.security.compat.PublicApiContractTest', 'verify', $baseline, $candidate, $external, $manifest, $additions, $bearerAdditions, $transactionAdditions, $issuanceAdditions, $coordinationAdditions, $v2Additions, $lifecycleAdditions, $logoutAdditions, $catalogAdditions)
     $phase = 'legacy compilation against original'
     Invoke-Checked $javac @('--release', '17', '-encoding', 'UTF-8', '-proc:none', '-classpath', ($baseline + [IO.Path]::PathSeparator + $external),
         '-d', $legacy, (Join-Path $root 'src/test/compat/LegacyPublicApiConsumer.java'),
@@ -135,7 +137,7 @@ try {
     Assert-BaselineHash
     # Fixed summary only: no dependency paths, machine identity or raw Java diagnostics.
     @('SEC-001-02A PASS', ('baseline.sha256=' + $expectedHash), 'jdk=17',
-        'api-abi=PASS', 'coordination-E04C=PASS', 'access-v2-R04C-IV-01=PASS', 'lifecycle-04D-I=PASS', 'logout-04D-II=PASS', 'legacy-public=PASS', 'legacy-sensitive=PASS', 'candidate-origins=PASS',
+        'api-abi=PASS', 'coordination-E04C=PASS', 'access-v2-R04C-IV-01=PASS', 'lifecycle-04D-I=PASS', 'logout-04D-II=PASS', 'catalog-04D-III=PASS', 'legacy-public=PASS', 'legacy-sensitive=PASS', 'candidate-origins=PASS',
         'baseline-before-after=PASS') | Set-Content -LiteralPath (Join-Path $run 'summary.txt') -Encoding UTF8
     $api | Write-Output
     $public | Write-Output
