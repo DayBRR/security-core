@@ -152,7 +152,7 @@ public class PublicApiContractTest {
             bearerAdditions = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
         String transactionAdditions = transactionInventory();
-        compareLogoutAdditive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(), coordinationInventory(), v2Inventory(), lifecycleInventory(), logoutInventory(),
+        compareCatalogAdditive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(), coordinationInventory(), v2Inventory(), lifecycleInventory(), logoutInventory(), catalogInventory(),
                 snapshot(candidate, externalClasspath()), "candidate");
     }
 
@@ -163,13 +163,18 @@ public class PublicApiContractTest {
             verifyHash(Path.of(args[1]));
             System.out.print(snapshot(Path.of(args[1]), args[2]));
             verifyHash(Path.of(args[1]));
-        } else if ((args.length >= 5 && args.length <= 13) && args[0].equals("verify")) {
+        } else if ((args.length >= 5 && args.length <= 14) && args[0].equals("verify")) {
             Path baseline = Path.of(args[1]);
             verifyHash(baseline);
             String expected = Files.readString(Path.of(args[4]), StandardCharsets.UTF_8);
             compare(expected, snapshot(baseline, args[3]), "original baseline");
             String candidate = snapshot(Path.of(args[2]), args[3]);
-            if (args.length == 13) compareLogoutAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+            if (args.length == 14) compareCatalogAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), Files.readString(Path.of(args[9]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[10]), StandardCharsets.UTF_8), Files.readString(Path.of(args[11]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[12]), StandardCharsets.UTF_8), Files.readString(Path.of(args[13]), StandardCharsets.UTF_8), candidate, "candidate");
+            else if (args.length == 13) compareLogoutAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), Files.readString(Path.of(args[9]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[10]), StandardCharsets.UTF_8), Files.readString(Path.of(args[11]), StandardCharsets.UTF_8),
@@ -197,7 +202,7 @@ public class PublicApiContractTest {
             verifyHash(baseline);
             System.out.println("API/ABI PASS: original hash verified; legacy surface preserved; additions explicitly checked");
         } else {
-            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance [coordination [access-v2 [lifecycle [logout]]]]]]]]");
+            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance [coordination [access-v2 [lifecycle [logout [catalog]]]]]]]]]");
         }
     }
 
@@ -510,6 +515,54 @@ public class PublicApiContractTest {
         assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,l,candidate+"fixture.Extra | CLASS modifiers=1\n","extra"));
     }
 
+    private static String catalogInventory() throws Exception {
+        return Files.readString(Path.of("src/test/resources/compat/sec001-04d-iii-approved-api-additions.txt"),StandardCharsets.UTF_8);
+    }
+    private static final Set<String> CATALOG_TYPES=Stream.of(
+            "DefaultTransactionalSessionCatalog","TransactionalSessionCatalog","SessionCatalogState",
+            "SessionCatalogFilter","SessionCatalogPolicy","SessionCatalogClosure","SessionCatalogClosure$Reason",
+            "SessionCatalogPosition","SessionCatalogRecord","SessionCatalogEntry","SessionCatalogPage",
+            "SessionCatalogStore","SessionCatalogCursorKeys","SessionCatalogCursorKeys$Key",
+            "SessionCatalogException","SessionCatalogException$Reason")
+            .map(n->"com.davidrr.security.auth.lifecycle."+n).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    private static void compareCatalogAdditive(String baseline,String additions,String bearer,String transaction,
+            String issuance,String coordination,String v2,String lifecycle,String logout,String catalog,String candidate,String label) {
+        String header="# SEC-001-04D-III reviewed public/protected API additions; JDK 17\n# Baseline SHA-256 "+HASH+"\n";
+        if(catalog==null||!catalog.replace("\r\n","\n").startsWith(header))throw new AssertionError("Unreviewed catalog header");
+        SortedSet<String> extra=declarations(catalog),previous=new TreeSet<>();
+        for(String layer:List.of(baseline,additions,bearer,transaction,issuance,coordination,v2,lifecycle,logout))previous.addAll(declarations(layer));
+        if(extra.isEmpty()||!Collections.disjoint(extra,previous))throw new AssertionError("Empty or overlapping catalog additions");
+        Set<String> owners=extra.stream().map(line->line.substring(0,line.indexOf(" | "))).collect(java.util.stream.Collectors.toSet());
+        if(!owners.equals(CATALOG_TYPES))throw new AssertionError("Unapproved catalog owner");
+        for(String owner:owners)if(previous.stream().anyMatch(line->line.startsWith(owner+" | ")))throw new AssertionError("Catalog change to prior owner");
+        SortedSet<String> rest=new TreeSet<>(declarations(candidate));
+        if(!rest.containsAll(extra))throw new AssertionError("Missing catalog additions");
+        rest.removeAll(extra);
+        compareLogoutAdditive(baseline,additions,bearer,transaction,issuance,coordination,v2,lifecycle,logout,String.join("\n",rest)+"\n",label);
+    }
+    @Test void catalogInventoryIsExactAndPreviousModesStayStrict() throws Exception {
+        String b=Files.readString(Path.of("src/test/resources/compat/security-core-0.4.0-public-api.txt"));
+        String a=Files.readString(Path.of("src/test/resources/compat/sec001-03-approved-api-additions.txt"));
+        String d=Files.readString(Path.of("src/test/resources/compat/sec001-03b-approved-api-additions.txt"));
+        String e=transactionInventory(),f=issuanceInventory(),g=coordinationInventory(),v=v2Inventory(),l=lifecycleInventory(),q=logoutInventory(),c=catalogInventory();
+        String candidate=Stream.of(b,a,d,e,f,g,v,l,q,c).flatMap(x->declarations(x).stream()).collect(java.util.stream.Collectors.joining("\n","","\n"));
+        assertDoesNotThrow(()->compareCatalogAdditive(b,a,d,e,f,g,v,l,q,c,candidate,"reviewed"));
+        String header=c.substring(0,c.indexOf('\n',c.indexOf('\n')+1)+1);
+        for(String bad:List.of("",header,c.replace(HASH,"bad"),c.replace("04D-III","04D-IV"),c+declarations(c).first()+"\n",
+                c+declarations(q).first()+"\n",c+"fixture.Unknown | CLASS modifiers=1\n"))
+            assertThrows(AssertionError.class,()->compareCatalogAdditive(b,a,d,e,f,g,v,l,q,bad,candidate,"bad"));
+        assertThrows(AssertionError.class,()->compareCatalogAdditive(b,a,d,e,f,g,v,l,q,null,candidate,"null"));
+        assertThrows(AssertionError.class,()->compareLogoutAdditive(b,a,d,e,f,g,v,l,q,candidate,"strict prior mode"));
+        for(String line:declarations(c)) {
+            assertThrows(AssertionError.class,()->compareCatalogAdditive(b,a,d,e,f,g,v,l,q,c,candidate.replace(line+"\n",""),"missing"));
+            assertThrows(AssertionError.class,()->compareCatalogAdditive(b,a,d,e,f,g,v,l,q,c,candidate.replace(line+"\n",line+" changed\n"),"changed"));
+        }
+        for(String layer:List.of(b,a,d,e,f,g,v,l,q)) {
+            String line=declarations(layer).first();
+            assertThrows(AssertionError.class,()->compareCatalogAdditive(b,a,d,e,f,g,v,l,q,c,candidate.replace(line+"\n",""),"historical missing"));
+        }
+        assertThrows(AssertionError.class,()->compareCatalogAdditive(b,a,d,e,f,g,v,l,q,c,candidate+"fixture.Extra | CLASS modifiers=1\n","extra"));
+    }
     private static String logoutInventory() throws Exception {
         try(var input=PublicApiContractTest.class.getResourceAsStream("/compat/sec001-04d-ii-approved-api-additions.txt")) {
             if(input==null)throw new AssertionError("Missing reviewed logout inventory");
