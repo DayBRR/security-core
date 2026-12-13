@@ -1,0 +1,79 @@
+SEC-001-04D-II - Design before implementation
+Base: 86810018a12dc2292e026de1ac476691b07f08a3
+Scope: real synchronous DefaultTransactionalSessionLifecycle, source TCK and tests only.
+
+Flow: take ownership -> one monotonic budget -> trusted owner hint -> one UoW callback ->
+account lease -> active provenance + authorization/context/owner/capability/time ->
+establish durable order -> authorization recheck -> journal find exact full command ->
+repeat: no business writes; absent: revalidate, full lineage closure or global closure +
+one revision advance -> journal receipt/evidence append and protected readback ->
+authorization/time/budget revalidation -> callback return -> OWN UoW normal return captures
+ACK immediately -> final clock/budget check -> retire underlying authority -> observation.
+No retry, independent transaction, success from internal state or compensation.
+
+Constructor: policy, authority binding, UoW, account state, atomic sessions, revision writer,
+journal, SessionLifecycleOrder, observer, Clock and LongSupplier. Bounded store is not
+needed by logout: atomic closure must cover the same bounded domain as login/refresh.
+No Spring, JWT issuer, credentials, HTTP or product-specific dependencies.
+
+Architectural gap and additive resolution:
+04D-I requires exclusion of prior uncertain commits before interpreting an absent receipt.
+Neither fresh journal read nor matching Java context strings establish that physical fact.
+New SessionLifecycleOrder.establish(tx, lease, command) requires common effective commit
+authority, account fencing and durable operation-ID exclusion across all writers/processes.
+True holds this guarantee through destination settlement; false performs no business write.
+False aborts this empty callback and reports UNKNOWN of the requested operation, even if
+the empty resolving unit is known rolled back. It is not a subordinate assertion of THIS
+unit's commit. Subordinate AuthTransitionException destination codes are rejected as
+integrity failures. Only UoW can report its own rollback/UNKNOWN.
+The production adapter must reject or return false when it cannot guarantee exclusion;
+a boolean config flag/local mutex is not a compliant implementation. C29 remains pending.
+No old contract/signature or historical API manifest is modified.
+
+Authority: caller target/owner are untrusted; owner comes from issuer binding. Actor must
+equal owner. CURRENT needs exact genuine current-session link; OWNED uses store ownership
+filter, ignoring its existence boolean publicly. Disabled account closure does not require
+admission, but independent authorization must remain valid. Fresh authority for every repeat.
+Retirement calls actual close once on every normal/exceptional exit, including pre-UoW
+failures. Runtime cleanup failure cannot yield success and cannot erase known commit/UNKNOWN.
+
+Destinations: confirmed ONLY after UoW normal return; confirmed rollback distinct from
+technical failures with propagated rollback knowledge; UNKNOWN durable/not durable same
+public status. Post-ACK checks/cleanup failures are FAILED_AFTER_COMMIT. Observer runtime
+failure is ignored and does not retry or affect destination. JVM-fatal Errors are not
+converted into successful outcomes; finally still attempts retirement.
+
+Receipt: immutable complete-command equality, no target existence bit, unique operation ID
+inside shared backing resource, insert-only, same physical commit as revocation/revision.
+Repeat returns through a new ACK without revision/evidence/timestamp changes. New global
+ID closes later logins and advances even with no active refresh. No eviction or upsert.
+First terminal reasons/timestamps, ROTATED/markers/lifetime remain adapter invariants.
+
+Test design: independent synthetic copy-on-commit aggregate containing account revisions,
+tokens, lineage, lifetimes, closure timestamps, auth evidence and lifecycle receipts.
+Real logout and DefaultTransactionalAuthentication login/refresh/strict access issuer/gates.
+Deterministic latches hold destination/order boundaries. Synthetic serialization is stronger
+than account order and is NOT database/multinode certification. Mutants alter reached port
+effects, authority retirement, destination or real coordinator source variants; each has
+a named invariant and a hit assertion. Physical adapter defects remain C29 obligations.
+
+Initial exact inventory:
+NEW src/main/java/com/davidrr/security/auth/lifecycle/DefaultTransactionalSessionLifecycle.java
+NEW src/main/java/com/davidrr/security/auth/lifecycle/SessionLifecycleOrder.java
+NEW docs/SEC-001-04D-II-design.txt
+NEW src/test/java/com/davidrr/security/contract/lifecycle/LogoutCoordinatorFixture.java
+NEW src/test/java/com/davidrr/security/contract/lifecycle/ReferenceLogoutCoordinatorFixture.java
+NEW src/test/java/com/davidrr/security/contract/lifecycle/LogoutCoordinatorContract.java
+NEW src/test/java/com/davidrr/security/auth/lifecycle/TransactionalSessionLogoutTest.java
+NEW src/test/java/com/davidrr/security/auth/lifecycle/SessionLogoutConcurrencyTest.java
+NEW src/test/java/com/davidrr/security/auth/lifecycle/SessionLogoutMutationTest.java
+NEW src/test/resources/compat/sec001-04d-ii-approved-api-additions.txt
+MODIFY src/test/java/com/davidrr/security/compat/PublicApiContractTest.java
+MODIFY scripts/verify-sec001-compatibility.ps1
+Any necessary inventory adjustment is recorded in the final review package.
+
+Final documentary inventory adjustment: also MODIFY lifecycle/package-info.java and
+lifecycle/SessionLifecycleOutcome.java to describe the now-existing coordinator accurately.
+Only comments change in these historical files; no signatures, enum order or behavior.
+After retirement a final deadline/time check also covers cleanup latency. Final public
+success is selected only after own ACK, successful retirement and this deadline check.
