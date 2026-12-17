@@ -1,0 +1,139 @@
+name: Security Core CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_OPTS: -Dfile.encoding=UTF-8
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '17'
+          cache: maven
+      - name: Record toolchain
+        run: |
+          New-Item -ItemType Directory -Path ci-evidence -Force | Out-Null
+          & java --version *> ci-evidence/java.log
+          $code = $LASTEXITCODE
+          $code | Set-Content ci-evidence/java.exit-code.txt
+          if ($code -ne 0) { exit $code }
+          & mvn -B -ntp --version *> ci-evidence/maven.log
+          $code = $LASTEXITCODE
+          $code | Set-Content ci-evidence/maven.exit-code.txt
+          exit $code
+      - name: Maven clean verify
+        run: |
+          'mvn -B -ntp clean verify' | Set-Content ci-evidence/tests.command.txt
+          & mvn -B -ntp clean verify *> ci-evidence/tests.log
+          $code = $LASTEXITCODE
+          $code | Set-Content ci-evidence/tests.exit-code.txt
+          Get-Content ci-evidence/tests.log
+          exit $code
+      - name: Preserve test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ci-evidence/*.log
+            ci-evidence/*.txt
+            target/surefire-reports/*.xml
+            target/failsafe-reports/*.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  compatibility:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '17'
+          cache: maven
+      - name: Record toolchain and verify original baseline
+        run: |
+          New-Item -ItemType Directory -Path ci-evidence -Force | Out-Null
+          & java --version *> ci-evidence/java.log
+          $code = $LASTEXITCODE
+          $code | Set-Content ci-evidence/java.exit-code.txt
+          if ($code -ne 0) { exit $code }
+          & mvn -B -ntp --version *> ci-evidence/maven.log
+          $code = $LASTEXITCODE
+          $code | Set-Content ci-evidence/maven.exit-code.txt
+          if ($code -ne 0) { exit $code }
+          $expected = '8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22'
+          $actual = (Get-FileHash ci/baselines/security-core-0.4.0.jar -Algorithm SHA256).Hash.ToLowerInvariant()
+          $actual | Set-Content ci-evidence/baseline-before.sha256.txt
+          if ($actual -ne $expected) { throw 'Original baseline SHA-256 mismatch' }
+      - name: Build candidate and external dependency classpath
+        run: |
+          'mvn -B -ntp -DskipTests compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/external-classpath.txt -DincludeScope=test' | Set-Content ci-evidence/build.command.txt
+          & mvn -B -ntp '-DskipTests' compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath '-Dmdep.outputFile=target/external-classpath.txt' '-DincludeScope=test' *> ci-evidence/build.log
+          $code = $LASTEXITCODE
+          $code | Set-Content ci-evidence/build.exit-code.txt
+          Get-Content ci-evidence/build.log
+          exit $code
+      - name: Verify cumulative API ABI and legacy consumers
+        run: |
+          $external = (Get-Content target/external-classpath.txt -Raw).Trim()
+          if ([string]::IsNullOrWhiteSpace($external)) { throw 'Empty external classpath' }
+          $entries = $external.Split([IO.Path]::PathSeparator)
+          foreach ($entry in $entries) {
+            if (-not (Test-Path -LiteralPath $entry -PathType Leaf) -or [IO.Path]::GetExtension($entry) -ne '.jar') {
+              throw 'External classpath must contain explicit dependency JARs only'
+            }
+          }
+          # The verifier additionally rejects Security Core classes inside dependency JARs.
+          $external = $entries -join [IO.Path]::PathSeparator
+          'pwsh -NoProfile -File scripts/verify-sec001-compatibility.ps1 -BaselineJar ci/baselines/security-core-0.4.0.jar -CandidateClasses target/classes -DependencyClasspath <Maven external JAR classpath> -JavaHome <JAVA_HOME>' | Set-Content ci-evidence/compatibility.command.txt
+          & pwsh -NoProfile -File scripts/verify-sec001-compatibility.ps1 -BaselineJar ci/baselines/security-core-0.4.0.jar -CandidateClasses target/classes -DependencyClasspath $external -JavaHome $env:JAVA_HOME *> ci-evidence/compatibility.log
+          $code = $LASTEXITCODE
+          $code | Set-Content ci-evidence/compatibility.exit-code.txt
+          Get-Content ci-evidence/compatibility.log
+          exit $code
+      - name: Verify baseline remains unchanged
+        if: always()
+        run: |
+          New-Item -ItemType Directory -Path ci-evidence -Force | Out-Null
+          $actual = (Get-FileHash ci/baselines/security-core-0.4.0.jar -Algorithm SHA256).Hash.ToLowerInvariant()
+          $actual | Set-Content ci-evidence/baseline-after.sha256.txt
+          if ($actual -ne '8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22') {
+            throw 'Original baseline SHA-256 changed or invalid'
+          }
+      - name: Preserve compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compatibility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ci-evidence/*.log
+            ci-evidence/*.txt
+            target/sec001-02a-*/summary.txt
+          if-no-files-found: warn
+          retention-days: 14
