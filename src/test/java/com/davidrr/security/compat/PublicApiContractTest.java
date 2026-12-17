@@ -283,7 +283,7 @@ public class PublicApiContractTest {
         }
         // javap adds generic signatures, throws clauses, superclasses/interfaces and constant values.
         List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "javap").toString(),
-                "-protected", "-s", "-constants", "-classpath", artifact + File.pathSeparator + dependencies));
+                "-J-Dfile.encoding=UTF-8", "-protected", "-s", "-constants", "-classpath", artifact + File.pathSeparator + dependencies));
         command.addAll(publicNames);
         Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);

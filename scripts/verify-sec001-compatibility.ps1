@@ -122,7 +122,7 @@ try {
     Invoke-Checked $javac @('--release', '17', '-encoding', 'UTF-8', '-proc:none', '-classpath', $external, '-d', $verifier,
         (Join-Path $root 'src/test/java/com/davidrr/security/compat/PublicApiContractTest.java')) | Out-Null
     $phase = 'API/ABI comparison'
-    $api = Invoke-Checked $java @('-cp', ($verifier + [IO.Path]::PathSeparator + $external),
+    $api = Invoke-Checked $java @('-Dfile.encoding=UTF-8', '-cp', ($verifier + [IO.Path]::PathSeparator + $external),
         'com.davidrr.security.compat.PublicApiContractTest', 'verify', $baseline, $candidate, $external, $manifest, $additions, $bearerAdditions, $transactionAdditions, $issuanceAdditions, $coordinationAdditions, $v2Additions, $lifecycleAdditions, $logoutAdditions, $catalogAdditions)
     $phase = 'legacy compilation against original'
     Invoke-Checked $javac @('--release', '17', '-encoding', 'UTF-8', '-proc:none', '-classpath', ($baseline + [IO.Path]::PathSeparator + $external),
@@ -130,9 +130,9 @@ try {
         (Join-Path $root 'src/test/compat/LegacySensitiveDtoConsumer.java')) | Out-Null
     $runtime = $legacy + [IO.Path]::PathSeparator + $candidate + [IO.Path]::PathSeparator + $external
     $phase = 'public consumer runtime'
-    $public = Invoke-Checked $java @('-cp', $runtime, 'LegacyPublicApiConsumer', $candidate, $manifest, 'public')
+    $public = Invoke-Checked $java @('-Dfile.encoding=UTF-8', '-cp', $runtime, 'LegacyPublicApiConsumer', $candidate, $manifest, 'public')
     $phase = 'sensitive consumer runtime'
-    $sensitive = Invoke-Checked $java @('-cp', $runtime, 'LegacyPublicApiConsumer', $candidate, $manifest, 'sensitive')
+    $sensitive = Invoke-Checked $java @('-Dfile.encoding=UTF-8', '-cp', $runtime, 'LegacyPublicApiConsumer', $candidate, $manifest, 'sensitive')
     $phase = 'final baseline hash'
     Assert-BaselineHash
     # Fixed summary only: no dependency paths, machine identity or raw Java diagnostics.
