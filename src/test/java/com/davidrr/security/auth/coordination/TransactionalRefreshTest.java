@@ -318,4 +318,132 @@ class TransactionalRefreshTest {
             } finally {release.countDown();worker.shutdownNow();assertTrue(worker.awaitTermination(5,TimeUnit.SECONDS));Arrays.fill(original,'\0');}
         }
     }
+    @Test void t01OriginalBudgetAuthorizesRefresh() { refreshBudgetIdentity(false); }
+    @Test void t01SubstitutedBudgetReachesContextAndFailsClosed() { refreshBudgetIdentity(true); }
+
+    private static void refreshBudgetIdentity(boolean substitute) {
+        try (var f = wire(fixtureA())) {
+            char[] original = login(f);
+            try {
+                // Setup is complete before installing probes or taking operation deltas.
+                var before = f.observe(); var counts = f.counts(); int operations = f.operationObservations().size();
+                var entries = new AtomicInteger(); var callbacks = new AtomicInteger();
+                var lookups = new AtomicInteger(); var acquired = new AtomicInteger(); var active = new AtomicInteger();
+                var comparisons = new AtomicInteger(); var consumes = new AtomicInteger();
+                var txRef = new AtomicReference<AuthTransaction>(); var leaseRef = new AtomicReference<AccountIssueLease>();
+                var lookupBudget = new AtomicReference<AuthOperationBudget>();
+                var originalBudget = new AtomicReference<AuthOperationBudget>();
+                var replacement = new AtomicReference<AuthOperationBudget>();
+                var observedBudget = new AtomicReference<AuthOperationBudget>();
+                var path = new ArrayList<String>();
+                var accounts = f.accounts; var store = f.store; var bounded = f.bounded; var units = f.units();
+                f.accounts = proxy(AccountIssueStatePort.class, (p, method, args) -> {
+                    Object result = call(accounts, method, args); // Genuine provenance, budget and fence validation.
+                    if (method.getName().equals("acquire")) {
+                        assertSame(txRef.get(), args[0]); assertEquals(f.identity(), args[1]);
+                        assertNotNull(result); leaseRef.set((AccountIssueLease) result);
+                        acquired.incrementAndGet(); path.add("acquire");
+                    } else if (method.getName().equals("requireActive")) {
+                        assertSame(txRef.get(), args[0]); assertSame(leaseRef.get(), args[1]);
+                        active.incrementAndGet(); path.add("requireActive");
+                    }
+                    return result;
+                });
+                f.store = proxy(AtomicRefreshSessionStore.class, (p, method, args) -> {
+                    if (method.getName().equals("locateOwner")) {
+                        lookups.incrementAndGet(); lookupBudget.set((AuthOperationBudget) args[1]);
+                    }
+                    return call(store, method, args);
+                });
+                f.bounded = proxy(BoundedRefreshSessionStore.class, (p, method, args) -> {
+                    if (method.getName().equals("consumeAndCreateBounded")) consumes.incrementAndGet();
+                    return call(bounded, method, args);
+                });
+                f.transactionBudgetView = (tx, budget) -> {
+                    assertSame(txRef.get(), tx); assertSame(originalBudget.get(), budget);
+                    assertEquals(1, acquired.get()); assertEquals(1, active.get());
+                    assertEquals(f.policy().securityContextId(), tx.securityContextId());
+                    // Record the FIRST getter call: production context() directly inside prepareRefresh().
+                    // Later positive-path reads by views/issuer retain the same genuine budget.
+                    if (comparisons.get() == 0) {
+                        var route = StackWalker.getInstance().walk(frames -> frames
+                                .filter(frame -> frame.getClassName().equals(DefaultTransactionalAuthentication.class.getName()))
+                                .map(StackWalker.StackFrame::getMethodName).limit(2).toList());
+                        assertEquals(List.of("context", "prepareRefresh"), route, "[T01] comparison route not reached");
+                        comparisons.incrementAndGet(); path.add("context");
+                    } else assertFalse(substitute, "[T01] continued after substituted budget comparison");
+                    AuthOperationBudget exposed = substitute ? replacement.get() : budget;
+                    if (substitute) assertNotSame(budget, exposed); else assertSame(budget, exposed);
+                    observedBudget.set(exposed); return exposed;
+                };
+                wire(f, new AuthUnitOfWork() {
+                    @Override public <T> T committed(AuthOperationBudget budget, java.util.function.Function<AuthTransaction,T> callback) {
+                        entries.incrementAndGet(); assertSame(lookupBudget.get(), budget);
+                        originalBudget.set(budget);
+                        // Different identity, SAME decreasing deadline: this is substitution, not T-02 reset.
+                        replacement.set(new AuthOperationBudget() {
+                            @Override public Duration remaining() { return budget.remaining(); }
+                            @Override public void requireRemaining() { budget.requireRemaining(); }
+                        });
+                        return units.committed(budget, tx -> {
+                            callbacks.incrementAndGet(); txRef.set(tx); return callback.apply(tx);
+                        });
+                    }
+                });
+                var result = f.refresh(original); var after = f.observe(); var measured = f.counts();
+                assertEquals(operations + 1, f.operationObservations().size(), "[T01] operation retried");
+                var operation = f.operationObservations().get(operations);
+                assertEquals(f.operationId(), operation.id()); assertEquals(1, operation.callbacks());
+                assertEquals(0, operation.attempts()); assertEquals(0, operation.partialAttempts());
+                assertEquals(1, entries.get(), "[T01] UoW retried"); assertEquals(1, callbacks.get(), "[T01] callback retried");
+                assertEquals(1, lookups.get()); assertEquals(1, acquired.get()); assertEquals(1, active.get());
+                assertTrue(comparisons.get() > 0); assertEquals(List.of("acquire", "requireActive", "context"), path.subList(0, 3));
+                assertEquals(counts.callbacks() + 1, measured.callbacks());
+                assertEquals(counts.earlyPublications(), measured.earlyPublications());
+                assertEquals(counts.publications(), measured.publications()); assertEquals(0, operation.publications());
+                if (substitute) {
+                    denied(result, AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT, AuthenticationOutcome.Reason.INTEGRITY_FAILURE);
+                    assertNotSame(originalBudget.get(), observedBudget.get()); assertSame(replacement.get(), observedBudget.get());
+                    assertEquals(1, comparisons.get()); assertEquals(0, consumes.get()); assertEquals(0, operation.consumes());
+                    assertEquals(counts.generates(), measured.generates()); assertEquals(counts.signatures(), measured.signatures());
+                    assertEquals(counts.commits(), measured.commits()); assertEquals(counts.returned(), measured.returned());
+                    assertFalse(operation.ack()); assertFalse(operation.durable());
+                    assertEquals(before, after, "[T01] rejection changed complete durable aggregate");
+                } else {
+                    assertEquals(AuthenticationOutcome.Status.AUTHORIZED, result.status());
+                    assertEquals(AuthenticationOutcome.Reason.NONE, result.reason());
+                    assertSame(originalBudget.get(), observedBudget.get());
+                    assertEquals(1, consumes.get()); assertEquals(1, operation.consumes());
+                    assertEquals(counts.generates() + 1, measured.generates()); assertEquals(counts.signatures() + 1, measured.signatures());
+                    assertEquals(counts.commits() + 1, measured.commits()); assertEquals(counts.returned() + 1, measured.returned());
+                    assertTrue(operation.ack()); assertTrue(operation.durable());
+                    try (var pair = result.credentials().orElseThrow()) {
+                        assertEquals(f.identity(), f.reader().verify(pair.accessToken()).snapshot().identity());
+                        char[] next = pair.refreshToken();
+                        try {
+                            assertTrue(RefreshClassifier.canonical(next)); assertFalse(Arrays.equals(original, next));
+                            var digest = f.secrets().digest(next, f.directBudget()); var parent = before.tokens().keySet().iterator().next();
+                            var old = after.tokens().get(parent); var successor = after.tokens().get(digest);
+                            assertEquals(2, after.tokens().size()); assertNotNull(successor);
+                            assertEquals(RefreshTokenState.ROTATED, old.state()); assertTrue(old.rotatedAt().isPresent());
+                            assertEquals(before.tokens().get(parent).expiresAt(), old.expiresAt());
+                            assertEquals(RefreshTokenState.ACTIVE, successor.state());
+                            assertEquals(old.owner(), successor.owner()); assertEquals(old.revision(), successor.revision());
+                            assertEquals(pair.refreshExpiresAt(), successor.expiresAt());
+                            assertEquals(List.of(digest), after.successors().get(parent));
+                        } finally { Arrays.fill(next, '\0'); }
+                        assertEquals(before.lifetimes(), after.lifetimes()); assertEquals(before.accounts(), after.accounts());
+                        assertEquals(List.of(AuthenticationEvidence.Event.LOGIN_PREPARED, AuthenticationEvidence.Event.REFRESH_PREPARED), after.evidence());
+                        f.publish(result); // Only after the operation's ACK and all pre-publication measurements.
+                    }
+                    assertEquals(counts.publications() + 1, f.counts().publications());
+                    assertEquals(1, f.operationObservations().get(operations).publications());
+                }
+                System.out.printf("T01 substitute=%s route=acquire>requireActive>context comparisons=%d budgetSame=%s status=%s reason=%s UoW=%d callbacks=%d generates=%d signatures=%d consumes=%d earlyPublications=%d durableUnchanged=%s%n",
+                        substitute, comparisons.get(), originalBudget.get() == observedBudget.get(), result.status(), result.reason(),
+                        entries.get(), callbacks.get(), measured.generates() - counts.generates(), measured.signatures() - counts.signatures(),
+                        consumes.get(), measured.earlyPublications() - counts.earlyPublications(), before.equals(after));
+            } finally { Arrays.fill(original, '\0'); }
+        }
+    }
 }
