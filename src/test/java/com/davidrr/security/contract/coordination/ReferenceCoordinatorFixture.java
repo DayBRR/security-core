@@ -77,6 +77,9 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
     private final List<byte[]> randomBuffers = Collections.synchronizedList(new ArrayList<>());
     private final Map<AuthenticationOutcome,OperationLog> resultOwners=Collections.synchronizedMap(new IdentityHashMap<>());
 
+    // Observes or faults only the exposed budget view; internal provenance/budget/fence checks stay real.
+    public BiFunction<AuthTransaction, AuthOperationBudget, AuthOperationBudget> transactionBudgetView = (tx, budget) -> budget;
+
     // Test-only injection points; not API of the product JAR.
     public AuthenticationPolicy policy;
     public LoginCredentialVerifier<C> verifier;
@@ -182,7 +185,7 @@ public final class ReferenceCoordinatorFixture<C> implements CoordinatorFixture<
         Data data;
         Tx(AuthOperationBudget budget) { this.budget = budget; }
         @Override public String securityContextId() { return configuration.context(); }
-        @Override public AuthOperationBudget budget() { return budget; }
+        @Override public AuthOperationBudget budget() { return transactionBudgetView.apply(this, budget); }
         @Override public String toString() { return "AuthTransaction[REDACTED]"; }
     }
     private final class Lease implements AccountIssueLease {

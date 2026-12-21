@@ -381,6 +381,12 @@ class TransactionalLoginTest {
     }
     @Test void loginC23TransactionCannotReplaceTheOperationBudget() {
         try (var f = fixtureA()) {
+            var before = f.observe();
+            var attempts = new AtomicInteger(); var units = new AtomicInteger();
+            f.hook(point -> {
+                if (point == Boundary.VERIFIED) attempts.incrementAndGet();
+                if (point == Boundary.POOL) units.incrementAndGet();
+            });
             var raw = f.units(); var originalAccounts = f.accounts;
             AtomicReference<AuthTransaction> realTx = new AtomicReference<>();
             f.accounts = new AccountIssueStatePort() {
@@ -401,6 +407,18 @@ class TransactionalLoginTest {
             });
             denied(f.login(f.good()), AuthenticationOutcome.Status.FAILED_BEFORE_COMMIT, AuthenticationOutcome.Reason.INTEGRITY_FAILURE);
             assertEquals(0, f.counts().generates()); assertTrue(f.observe().tokens().isEmpty());
+            assertEquals(0, f.counts().publications()); assertEquals(0, f.counts().earlyPublications());
+            assertEquals(1, attempts.get(), "[T03] authentication retried");
+            assertEquals(1, units.get(), "[T03] unit retried");
+            assertEquals(1, f.counts().callbacks(), "[T03] callback retried");
+            assertEquals(before, f.observe(), "[T03] rejection changed durable state");
+            var proof = f.capturedProof(); assertNotNull(proof);
+            invalid("[T03] rejected login retained proof identity authority", () -> f.binding().identity(proof));
+            // Probe in a fresh valid unit, after measuring the rejected operation alone.
+            f.accounts = originalAccounts;
+            probes(f, proof, "[T03]");
+            assertEquals(before, f.observe(), "[T03] retired-proof probes changed durable state");
+            assertEquals(0, f.counts().signatures());
         }
     }
     @Test void loginC13NoOpEvidenceCannotBeCertifiedByTheDurableOracle() {
