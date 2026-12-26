@@ -10,6 +10,7 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +24,8 @@ import java.util.Collection;
 
 @Service
 public class JwtService {
+
+    private static final AccountStatusUserDetailsChecker ACCOUNT_STATUS = new AccountStatusUserDetailsChecker();
 
     @Value("${security.jwt.secret-key}")
     private String secretKeyValue;
@@ -69,6 +72,7 @@ public class JwtService {
         if (userDetails == null) {
             throw new IllegalArgumentException("Invalid JWT subject");
         }
+        ACCOUNT_STATUS.check(userDetails);
         return generateToken(
                 userDetails.getUsername(),
                 extractRoles(userDetails.getAuthorities())
@@ -126,9 +130,11 @@ public class JwtService {
             // Preserve the existing boolean result for a different, well-formed issuer.
             return false;
         }
-        return userDetails != null
-                && claims.getSubject().equals(userDetails.getUsername())
-                && claims.getExpiration().after(new Date());
+        if (userDetails == null || !claims.getSubject().equals(userDetails.getUsername())) {
+            return false;
+        }
+        ACCOUNT_STATUS.check(userDetails);
+        return claims.getExpiration().after(new Date());
     }
 
     private Claims extractAllClaims(String token) {

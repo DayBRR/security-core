@@ -10,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.authentication.AccountStatusException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -45,7 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             final String username = jwtService.extractUsername(jwt);
 
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userProvider.loadUserByUsername(username);
+                UserDetails userDetails = currentUser(username);
                 if (jwtService.isTokenValid(jwt, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
@@ -55,11 +57,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
+        } catch (AccountStatusException | UsernameNotFoundException rejected) {
+            log.warn("Bearer account rejected");
+            SecurityContextHolder.clearContext();
         } catch (JwtException | IllegalArgumentException ex) {
             log.warn("JWT inválido o expirado: {}", ex.getMessage());
             SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private UserDetails currentUser(String username) {
+        final UserDetails user;
+        try {
+            // Resolve once on every attempt that creates authentication; Core adds no cache.
+            user = userProvider.loadUserByUsername(username);
+        } catch (UsernameNotFoundException absent) {
+            throw absent;
+        } catch (RuntimeException unavailable) {
+            SecurityContextHolder.clearContext();
+            throw new InternalAuthenticationServiceException("Account lookup unavailable", unavailable);
+        }
+        if (user == null) {
+            throw new UsernameNotFoundException("Account not found");
+        }
+        return user;
     }
 }
