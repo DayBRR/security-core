@@ -1,0 +1,8 @@
+# REL-001-04-M2 reviewed public/protected API additions; JDK 17
+# Baseline SHA-256 8d42c42359160d48dd79b6d1f5b042dd8a7b3d9e37ac5a1ab6ed3a2d9f3f4e22
+com.davidrr.security.spring.mvp.MvpBearerFilter | CLASS modifiers=17
+com.davidrr.security.spring.mvp.MvpBearerFilter | CTOR (Lcom/davidrr/security/jwt/JwtService;Lcom/davidrr/security/auth/port/UserProvider;Lorg/springframework/security/web/authentication/AuthenticationFailureHandler;)V modifiers=1
+com.davidrr.security.spring.mvp.MvpBearerFilter | JAVAP public com.davidrr.security.spring.mvp.MvpBearerFilter(com.davidrr.security.jwt.JwtService, com.davidrr.security.auth.port.UserProvider, org.springframework.security.web.authentication.AuthenticationFailureHandler); | descriptor: (Lcom/davidrr/security/jwt/JwtService;Lcom/davidrr/security/auth/port/UserProvider;Lorg/springframework/security/web/authentication/AuthenticationFailureHandler;)V
+com.davidrr.security.spring.mvp.MvpBearerFilter | JAVAP public final class com.davidrr.security.spring.mvp.MvpBearerFilter extends org.springframework.web.filter.GenericFilterBean
+com.davidrr.security.spring.mvp.MvpBearerFilter | JAVAP public void doFilter(jakarta.servlet.ServletRequest, jakarta.servlet.ServletResponse, jakarta.servlet.FilterChain) throws java.io.IOException, jakarta.servlet.ServletException; | descriptor: (Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V
+com.davidrr.security.spring.mvp.MvpBearerFilter | METHOD doFilter (Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V modifiers=1

@@ -152,7 +152,7 @@ public class PublicApiContractTest {
             bearerAdditions = new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
         String transactionAdditions = transactionInventory();
-        compareCatalogAdditive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(), coordinationInventory(), v2Inventory(), lifecycleInventory(), logoutInventory(), catalogInventory(),
+        compareM2Additive(reference, additions, bearerAdditions, transactionAdditions, issuanceInventory(), coordinationInventory(), v2Inventory(), lifecycleInventory(), logoutInventory(), catalogInventory(), m2Inventory(),
                 snapshot(candidate, externalClasspath()), "candidate");
     }
 
@@ -163,13 +163,19 @@ public class PublicApiContractTest {
             verifyHash(Path.of(args[1]));
             System.out.print(snapshot(Path.of(args[1]), args[2]));
             verifyHash(Path.of(args[1]));
-        } else if ((args.length >= 5 && args.length <= 14) && args[0].equals("verify")) {
+        } else if ((args.length >= 5 && args.length <= 15) && args[0].equals("verify")) {
             Path baseline = Path.of(args[1]);
             verifyHash(baseline);
             String expected = Files.readString(Path.of(args[4]), StandardCharsets.UTF_8);
             compare(expected, snapshot(baseline, args[3]), "original baseline");
             String candidate = snapshot(Path.of(args[2]), args[3]);
-            if (args.length == 14) compareCatalogAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+            if (args.length == 15) compareM2Additive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), Files.readString(Path.of(args[9]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[10]), StandardCharsets.UTF_8), Files.readString(Path.of(args[11]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[12]), StandardCharsets.UTF_8), Files.readString(Path.of(args[13]), StandardCharsets.UTF_8),
+                    Files.readString(Path.of(args[14]), StandardCharsets.UTF_8), candidate, "candidate");
+            else if (args.length == 14) compareCatalogAdditive(expected, Files.readString(Path.of(args[5]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[6]), StandardCharsets.UTF_8), Files.readString(Path.of(args[7]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[8]), StandardCharsets.UTF_8), Files.readString(Path.of(args[9]), StandardCharsets.UTF_8),
                     Files.readString(Path.of(args[10]), StandardCharsets.UTF_8), Files.readString(Path.of(args[11]), StandardCharsets.UTF_8),
@@ -202,7 +208,7 @@ public class PublicApiContractTest {
             verifyHash(baseline);
             System.out.println("API/ABI PASS: original hash verified; legacy surface preserved; additions explicitly checked");
         } else {
-            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance [coordination [access-v2 [lifecycle [logout [catalog]]]]]]]]]");
+            throw new IllegalArgumentException("Expected snapshot baseline dependencies OR verify baseline candidate dependencies manifest [additions [bearer [transaction [issuance [coordination [access-v2 [lifecycle [logout [catalog [m2]]]]]]]]]]");
         }
     }
 
@@ -513,6 +519,63 @@ public class PublicApiContractTest {
             assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,l,candidate.replace(line+"\n",line+" changed\n"),"changed"));
         }
         assertThrows(AssertionError.class,()->compareLifecycleAdditive(b,a,d,e,f,g,v,l,candidate+"fixture.Extra | CLASS modifiers=1\n","extra"));
+    }
+
+    private static String m2Inventory() throws Exception {
+        return Files.readString(Path.of("src/test/resources/compat/rel001-04-m2-approved-api-additions.txt"), StandardCharsets.UTF_8);
+    }
+
+    private static void compareM2Additive(String baseline, String additions, String bearer, String transaction,
+            String issuance, String coordination, String v2, String lifecycle, String logout, String catalog,
+            String m2, String candidate, String label) throws Exception {
+        String header = "# REL-001-04-M2 reviewed public/protected API additions; JDK 17\n# Baseline SHA-256 " + HASH + "\n";
+        if (m2 == null || !m2.replace("\r\n", "\n").startsWith(header)) throw new AssertionError("Unreviewed M2 header");
+        SortedSet<String> extra = declarations(m2), previous = new TreeSet<>();
+        // Independent pin prevents same-owner manifest edits from authorizing extra members.
+        String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(
+                (String.join("\n", extra) + "\n").getBytes(StandardCharsets.UTF_8)));
+        if (!digest.equals("e37e4a0c936404f0d00e2ec757ae4bd8466b705e525c6bd8a996a83c3086fa96")) throw new AssertionError("M2 inventory differs from exact reviewed signatures");
+        for (String layer : List.of(baseline, additions, bearer, transaction, issuance, coordination, v2, lifecycle, logout, catalog))
+            previous.addAll(declarations(layer));
+        if (!Collections.disjoint(extra, previous) || previous.stream().anyMatch(
+                line -> line.startsWith("com.davidrr.security.spring.mvp.MvpBearerFilter | ")))
+            throw new AssertionError("M2 addition overlaps historical API");
+        SortedSet<String> rest = new TreeSet<>(declarations(candidate));
+        if (!rest.containsAll(extra)) throw new AssertionError("Missing or changed M2 signatures");
+        rest.removeAll(extra);
+        compareCatalogAdditive(baseline, additions, bearer, transaction, issuance, coordination, v2,
+                lifecycle, logout, catalog, String.join("\n", rest) + "\n", label);
+    }
+
+    @Test
+    void m2InventoryIsPinnedAndAllHistoricalChecksRemainStrict() throws Exception {
+        String b = Files.readString(Path.of("src/test/resources/compat/security-core-0.4.0-public-api.txt"));
+        String a = Files.readString(Path.of("src/test/resources/compat/sec001-03-approved-api-additions.txt"));
+        String d = Files.readString(Path.of("src/test/resources/compat/sec001-03b-approved-api-additions.txt"));
+        String e = transactionInventory(), f = issuanceInventory(), g = coordinationInventory(), v = v2Inventory();
+        String l = lifecycleInventory(), q = logoutInventory(), c = catalogInventory(), m = m2Inventory();
+        String old = Stream.of(b,a,d,e,f,g,v,l,q,c).flatMap(x -> declarations(x).stream())
+                .collect(java.util.stream.Collectors.joining("\n", "", "\n"));
+        String candidate = old + String.join("\n", declarations(m)) + "\n";
+        assertDoesNotThrow(() -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,m,candidate,"reviewed M2"));
+        assertThrows(AssertionError.class, () -> compareCatalogAdditive(b,a,d,e,f,g,v,l,q,c,candidate,"old mode"));
+        assertThrows(AssertionError.class, () -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,m,old,"missing M2"));
+        for (String line : declarations(candidate)) {
+            assertThrows(AssertionError.class, () -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,m,
+                    candidate.replace(line + "\n", ""), "missing historical or M2 declaration"));
+            assertThrows(AssertionError.class, () -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,m,
+                    candidate.replace(line + "\n", line + " changed\n"), "changed historical or M2 declaration"));
+        }
+        for (String extra : List.of("fixture.Extra | CLASS modifiers=1\n",
+                "com.davidrr.security.spring.mvp.MvpBearerFilter | METHOD unauthorized ()V modifiers=1\n")) {
+            assertThrows(AssertionError.class, () -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,m,candidate+extra,"extra API"));
+            assertThrows(AssertionError.class, () -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,m+extra,candidate+extra,"inventory expansion"));
+        }
+        String header = m.substring(0, m.indexOf('\n', m.indexOf('\n') + 1) + 1);
+        for (String bad : List.of("", header, m.replace(HASH,"bad"), m.replace("REL-001-04-M2","OTHER"),
+                m + declarations(m).first() + "\n", m + declarations(b).first() + "\n"))
+            assertThrows(AssertionError.class, () -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,bad,candidate,"invalid manifest"));
+        assertThrows(AssertionError.class, () -> compareM2Additive(b,a,d,e,f,g,v,l,q,c,null,candidate,"null"));
     }
 
     private static String catalogInventory() throws Exception {
