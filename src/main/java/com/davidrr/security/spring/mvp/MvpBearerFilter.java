@@ -3,6 +3,7 @@ package com.davidrr.security.spring.mvp;
 import com.davidrr.security.auth.port.UserProvider;
 import com.davidrr.security.jwt.JwtService;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
@@ -55,14 +56,16 @@ public final class MvpBearerFilter extends GenericFilterBean {
             final Authentication authentication;
             try {
                 String compact = resolve(http);
+                if (compact == null) logger.debug("MVP_AUTH_BEARER_ABSENT");
                 authentication = compact == null ? null : authenticate(compact);
             } catch (AuthenticationException rejected) {
-                AuthenticationException safe = rejected instanceof AccountStatusException ? new AccountRejectedException()
-                        : rejected instanceof BadCredentialsException ? invalid() : unavailable();
+                AuthenticationException safe = safeFailure(rejected);
+                logger.warn(failureCode(safe));
                 failures.onAuthenticationFailure(http, reply, safe);
                 return;
             } catch (RuntimeException unexpected) {
-                failures.onAuthenticationFailure(http, reply, unavailable());
+                logger.warn("MVP_AUTH_INTERNAL_ERROR");
+                failures.onAuthenticationFailure(http, reply, internal());
                 return;
             }
             var context = SecurityContextHolder.createEmptyContext();
@@ -79,6 +82,8 @@ public final class MvpBearerFilter extends GenericFilterBean {
         final String subject;
         try {
             subject = jwt.extractUsername(compact);
+        } catch (ExpiredJwtException expired) {
+            throw expired();
         } catch (JwtException | IllegalArgumentException invalid) {
             throw invalid();
         }
@@ -88,31 +93,49 @@ public final class MvpBearerFilter extends GenericFilterBean {
             // Exactly one fresh lookup; no identity or account state is taken from JWT claims.
             user = users.loadUserByUsername(subject);
         } catch (UsernameNotFoundException absent) {
-            throw new AccountRejectedException();
-        } catch (RuntimeException dependencyFailure) {
+            throw new AccountRejectedException("MVP_AUTH_IDENTITY_ABSENT");
+        } catch (InternalAuthenticationServiceException unexpected) {
+            throw internal();
+        } catch (AuthenticationServiceException knownUnavailable) {
             throw unavailable();
+        } catch (RuntimeException unexpected) {
+            throw internal();
         }
-        if (user == null) throw new AccountRejectedException();
-        if (!subject.equals(user.getUsername())) throw unavailable();
-        // Copy current permission values rather than retaining mutable authority implementations.
-        var authorities = new ArrayList<SimpleGrantedAuthority>();
-        var current = user.getAuthorities();
-        if (current == null) throw unavailable();
-        for (var authority : current) {
-            if (authority == null) throw unavailable();
-            String value = authority.getAuthority();
-            if (value == null || value.isBlank()) throw unavailable();
-            authorities.add(new SimpleGrantedAuthority(value));
-        }
+        if (user == null) throw new AccountRejectedException("MVP_AUTH_IDENTITY_ABSENT");
+        // Accessors are provider code too. Their failures must not look like bad JWTs.
+        final ArrayList<SimpleGrantedAuthority> authorities = new ArrayList<>();
         try {
-            // M1.2 checks all four account flags here; JwtService also checks final expiration
-            // after lookup and permission resolution. Never duplicate its parser or JWT rules.
-            if (!jwt.isTokenValid(compact, user)) throw invalid();
-        } catch (AccountStatusException rejected) {
-            throw new AccountRejectedException();
-        } catch (JwtException | IllegalArgumentException invalid) {
-            throw invalid();
+            if (!subject.equals(user.getUsername())) throw internal();
+            var current = user.getAuthorities();
+            if (current == null) throw internal();
+            for (var authority : current) {
+                if (authority == null) throw internal();
+                String value = authority.getAuthority();
+                if (value == null || value.isBlank()) throw internal();
+                authorities.add(new SimpleGrantedAuthority(value));
+            }
+        } catch (RuntimeException unexpected) {
+            throw internal();
         }
+        final boolean valid;
+        try {
+            // JwtService owns all four account checks and the final expiration check.
+            valid = jwt.isTokenValid(compact, user);
+        } catch (ExpiredJwtException expired) {
+            throw expired();
+        } catch (AccountStatusException rejected) {
+            String code = rejected instanceof DisabledException ? "MVP_AUTH_ACCOUNT_DISABLED"
+                    : rejected instanceof LockedException ? "MVP_AUTH_ACCOUNT_LOCKED"
+                    : rejected instanceof AccountExpiredException ? "MVP_AUTH_ACCOUNT_EXPIRED"
+                    : rejected instanceof CredentialsExpiredException ? "MVP_AUTH_ACCOUNT_CREDENTIALS_EXPIRED"
+                    : "MVP_AUTH_ACCOUNT_REJECTED";
+            throw new AccountRejectedException(code);
+        } catch (JwtException invalid) {
+            throw invalid();
+        } catch (RuntimeException unexpected) {
+            throw internal();
+        }
+        if (!valid) throw invalid();
         return UsernamePasswordAuthenticationToken.authenticated(user, null, authorities);
     }
 
@@ -148,9 +171,41 @@ public final class MvpBearerFilter extends GenericFilterBean {
         return new AuthenticationServiceException("Bearer identity unavailable");
     }
 
+    private static InternalAuthenticationServiceException internal() {
+        return new InternalAuthenticationServiceException("Bearer authentication failed");
+    }
+
+    private static ExpiredBearerException expired() {
+        return new ExpiredBearerException();
+    }
+
+    private static AuthenticationException safeFailure(AuthenticationException failure) {
+        if (failure instanceof AccountRejectedException account) return new AccountRejectedException(account.code);
+        if (failure instanceof ExpiredBearerException) return expired();
+        if (failure instanceof InternalAuthenticationServiceException) return internal();
+        if (failure instanceof AuthenticationServiceException) return unavailable();
+        if (failure instanceof BadCredentialsException) return invalid();
+        return internal();
+    }
+
+    private static String failureCode(AuthenticationException failure) {
+        if (failure instanceof AccountRejectedException account) return account.code;
+        if (failure instanceof ExpiredBearerException) return "MVP_AUTH_TOKEN_EXPIRED";
+        if (failure instanceof InternalAuthenticationServiceException) return "MVP_AUTH_INTERNAL_ERROR";
+        if (failure instanceof AuthenticationServiceException) return "MVP_AUTH_DEPENDENCY_UNAVAILABLE";
+        return "MVP_AUTH_TOKEN_INVALID";
+    }
+
+    // Private markers preserve the M2 Spring exception families; neither adds public API.
+    private static final class ExpiredBearerException extends BadCredentialsException {
+        private ExpiredBearerException() { super("Bearer credential expired"); }
+    }
+
     private static final class AccountRejectedException extends AccountStatusException {
-        private AccountRejectedException() {
+        private final String code;
+        private AccountRejectedException(String code) {
             super("Bearer account rejected");
+            this.code = code;
         }
     }
 }
