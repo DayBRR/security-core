@@ -61,7 +61,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             log.warn("Bearer account rejected");
             SecurityContextHolder.clearContext();
         } catch (JwtException | IllegalArgumentException ex) {
-            log.warn("JWT inválido o expirado: {}", ex.getMessage());
+            log.warn("JWT_REJECTED");
             SecurityContextHolder.clearContext();
         }
 
