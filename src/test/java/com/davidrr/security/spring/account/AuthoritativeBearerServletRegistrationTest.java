@@ -3,11 +3,11 @@ package com.davidrr.security.spring.account;
 import jakarta.servlet.*;
 import jakarta.servlet.DispatcherType;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration;
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfiguration;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.servlet.*;
-import org.springframework.boot.web.servlet.context.AnnotationConfigServletWebServerApplicationContext;
-import org.springframework.boot.web.servlet.server.ServletWebServerFactory;
+import org.springframework.boot.web.server.servlet.context.AnnotationConfigServletWebServerApplicationContext;
+import org.springframework.boot.web.server.servlet.ServletWebServerFactory;
 import org.springframework.context.annotation.*;
 import org.springframework.web.filter.DelegatingFilterProxy;
 import java.net.*;
@@ -24,7 +24,7 @@ class AuthoritativeBearerServletRegistrationTest {
         @Bean ServletWebServerFactory serverFactory(){
             var factory=new TomcatServletWebServerFactory(0);
             // The consumer must explicitly route container ERROR dispatches through its safe chain.
-            factory.addErrorPages(new org.springframework.boot.web.server.ErrorPage("/error"));
+            factory.addErrorPages(new org.springframework.boot.web.error.ErrorPage("/error"));
             return factory;
         }
         @Bean DelegatingFilterProxyRegistrationBean securityRegistration(){

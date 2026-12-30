@@ -138,10 +138,8 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
-        if (token == null || token.isBlank()) {
-            throw invalidClaims();
-        }
         try {
+            JwsInputGuard.check(token);
             // The one parser and validation path shared by every public token reader.
             Jws<Claims> signed = Jwts.parserBuilder()
                     .setSigningKey(secretKey)
